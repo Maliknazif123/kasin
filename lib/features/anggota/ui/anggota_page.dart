@@ -127,60 +127,6 @@ class _AnggotaPageState extends ConsumerState<AnggotaPage> {
     await repo.ubahNomorWa(a.id, nomorBaru.trim().isEmpty ? null : rapikanNomorWa(nomorBaru));
   }
 
-  /// Salin pesan tagihan lalu buka grup WhatsApp lewat link undangannya.
-  Future<void> _bukaGrupWa(String pesan) async {
-    final pengaturan = ref.read(pengaturanRepositoryProvider);
-    var link = await pengaturan.baca(kunciLinkGrupWa);
-    if (link == null || !linkGrupWaValid(link)) {
-      if (!mounted) return;
-      link = await _mintaLinkGrup();
-      if (link == null) return;
-      await pengaturan.simpan(kunciLinkGrupWa, link);
-    }
-    await Clipboard.setData(ClipboardData(text: pesan));
-    final bisa = await launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication);
-    if (!mounted) return;
-    _info(
-      bisa ? 'Pesan sudah disalin. Tempel di grup ya!' : 'Grup WA tidak bisa dibuka. Pesannya sudah disalin.',
-      aksi: SnackBarAction(label: 'Ganti link', onPressed: () => pengaturan.hapus(kunciLinkGrupWa)),
-    );
-  }
-
-  Future<String?> _mintaLinkGrup() async {
-    final c = TextEditingController();
-    final hasil = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Link grup WhatsApp'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Di WhatsApp: buka grup, ketuk nama grup, Undang lewat link, lalu Salin link. Tempel di sini.'),
-            const SizedBox(height: 12),
-            TextField(
-              controller: c,
-              autofocus: true,
-              keyboardType: TextInputType.url,
-              decoration: const InputDecoration(hintText: 'https://chat.whatsapp.com/...'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal')),
-          FilledButton(onPressed: () => Navigator.pop(context, c.text.trim()), child: const Text('Simpan')),
-        ],
-      ),
-    );
-    Future<void>.delayed(const Duration(milliseconds: 400), c.dispose);
-    if (hasil == null) return null;
-    if (!linkGrupWaValid(hasil)) {
-      _info('Link-nya harus diawali https://chat.whatsapp.com/');
-      return null;
-    }
-    return hasil;
-  }
-
   Future<void> _hapus(AnggotaData a) async {
     final repo = ref.read(anggotaRepositoryProvider);
     await repo.hapus(a.id);
@@ -373,7 +319,7 @@ class _AnggotaPageState extends ConsumerState<AnggotaPage> {
                         Expanded(
                           child: FilledButton(
                             style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: warnaHitam),
-                            onPressed: () => _bukaGrupWa(pesanGrupTeks),
+                            onPressed: () => _bukaWa(pesanGrupTeks),
                             child: const Text('Kirim ke grup WA'),
                           ),
                         ),

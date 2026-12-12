@@ -24,9 +24,6 @@ class InfoGrup {
   final int saldoAwal;
 }
 
-/// Kunci pengaturan: link undangan grup WhatsApp untuk tagih grup.
-const kunciLinkGrupWa = 'grup_link_wa';
-
 /// Menyimpan pengaturan kecil seperti tema dan info grup.
 class PengaturanRepository {
   PengaturanRepository(this._db);

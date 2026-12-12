@@ -32,10 +32,4 @@ void main() {
     expect(tautanWhatsApp('Halo').toString(), 'https://wa.me/?text=Halo');
     expect(tautanWhatsApp('Halo', nomor: 'abc').toString(), 'https://wa.me/?text=Halo');
   });
-
-  test('link grup WA', () {
-    expect(linkGrupWaValid('https://chat.whatsapp.com/AbCdEf123456789'), isTrue);
-    expect(linkGrupWaValid('https://wa.me/628123'), isFalse);
-    expect(linkGrupWaValid('chat.whatsapp.com/AbCdEf123456789'), isFalse);
-  });
 }

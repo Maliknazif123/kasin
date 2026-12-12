@@ -37,7 +37,3 @@ Uri tautanWhatsApp(String pesan, {String? nomor}) {
   final n = rapikanNomorWa(nomor);
   return Uri.https('wa.me', n == null ? '/' : '/$n', {'text': pesan});
 }
-
-/// Link undangan grup WhatsApp yang valid (chat.whatsapp.com/...).
-bool linkGrupWaValid(String link) =>
-    RegExp(r'^https://chat\.whatsapp\.com/[A-Za-z0-9]{10,}').hasMatch(link.trim());
