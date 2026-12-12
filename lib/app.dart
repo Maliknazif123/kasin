@@ -31,7 +31,15 @@ class KasinApp extends ConsumerWidget {
       locale: const Locale('id', 'ID'),
       supportedLocales: const [Locale('id', 'ID')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      builder: (context, child) => MediaQuery.withClampedTextScaling(maxScaleFactor: 1.5, child: child!),
+      // Kamera/poni di samping (layar miring di tablet) tidak boleh menutupi isi.
+      builder: (context, child) => ColoredBox(
+        color: Theme.of(context).scaffoldBackgroundColor,
+        child: SafeArea(
+          top: false,
+          bottom: false,
+          child: MediaQuery.withClampedTextScaling(maxScaleFactor: 1.5, child: child!),
+        ),
+      ),
       home: Penaut(
         child: switch ((ref.watch(peranProvider), ref.watch(grupProvider))) {
           (AsyncData(value: 'anggota'), _) => const KerangkaAnggota(),

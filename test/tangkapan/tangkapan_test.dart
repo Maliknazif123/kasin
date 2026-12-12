@@ -71,6 +71,7 @@ class _GrupSayaPalsu extends GrupSaya {
 }
 
 final _aman = Platform.environment['AMAN'] == '1';
+final _miring = Platform.environment['MIRING'] == '1';
 
 void main() {
   setUpAll(() => initializeDateFormatting('id_ID'));
@@ -91,7 +92,12 @@ void main() {
     addTearDown(() => debugDisableShadows = true);
     tester.view.physicalSize = const Size(1080, 2340);
     // AMAN=1: simulasi kamera/poni di atas dan garis home di bawah (cek safe area).
-    if (_aman) {
+    if (_miring) {
+      // Layar miring: poni/kamera pindah ke samping kiri.
+      tester.view.physicalSize = const Size(2340, 1080);
+      tester.view.padding = const FakeViewPadding(left: 162, bottom: 63);
+      tester.view.viewPadding = const FakeViewPadding(left: 162, bottom: 63);
+    } else if (_aman) {
       tester.view.padding = const FakeViewPadding(top: 162, bottom: 66);
       tester.view.viewPadding = const FakeViewPadding(top: 162, bottom: 66);
     }
@@ -165,7 +171,7 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
       await tester.pumpAndSettle();
     }
-    await expectLater(find.byType(KasinApp), matchesGoldenFile(_aman ? 'gambar/aman/$berkas.png' : 'gambar/$berkas.png'));
+    await expectLater(find.byType(KasinApp), matchesGoldenFile(_miring ? 'gambar/miring/$berkas.png' : (_aman ? 'gambar/aman/$berkas.png' : 'gambar/$berkas.png')));
   }
 
   Future<void> Function(WidgetTester) keMenu(String label) => (t) async {
@@ -243,6 +249,8 @@ void main() {
         online: true,
         aksi: (t) async {
           await keMenu('Lainnya')(t);
+          await t.scrollUntilVisible(find.text('Grup online & undangan'), 200, scrollable: find.byType(Scrollable).first);
+          await t.pumpAndSettle();
           await t.tap(find.text('Grup online & undangan'));
           await t.pumpAndSettle();
         },

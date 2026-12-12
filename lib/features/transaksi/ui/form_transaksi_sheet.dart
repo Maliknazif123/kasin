@@ -65,7 +65,7 @@ class _FormTransaksiSheetState extends ConsumerState<FormTransaksiSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom + MediaQuery.viewPaddingOf(context).bottom),
       child: Form(
         key: _form,
