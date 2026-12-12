@@ -1,0 +1,176 @@
+// Menu laporan, ekspor, dan backup di halaman Lainnya.
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../../../core/format/tanggal.dart';
+import '../../../core/providers.dart';
+import '../../../core/widgets/kartu_tebal.dart';
+import '../../anggota/data/anggota_repository.dart';
+import '../../laporan/data/laporan_pdf.dart';
+import '../../laporan/domain/laporan.dart';
+import '../../pengaturan/data/pengaturan_repository.dart';
+import '../../transaksi/data/transaksi_repository.dart';
+import '../data/cadangan_repository.dart';
+
+class MenuData extends ConsumerWidget {
+  const MenuData({super.key});
+
+  void _pesan(BuildContext context, String teks) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(teks)));
+  }
+
+  Future<void> _laporanPdf(BuildContext context, WidgetRef ref) async {
+    final sekarang = ref.read(jamProvider)();
+    final bulan = await _pilihBulan(context, sekarang);
+    if (bulan == null || !context.mounted) return;
+    try {
+      final grup = ref.read(grupProvider).value!;
+      final semua = await ref.read(transaksiRepositoryProvider).pantauSemua().first;
+      final anggota = await ref.read(anggotaRepositoryProvider).pantauSemua().first;
+      final laporan = buatLaporan(
+        bulan: bulan,
+        jenis: grup.periode,
+        anggota: anggota,
+        semua: semua,
+        saldoAwal: grup.saldoAwal,
+      );
+      final font = FontLaporan(
+        biasa: await rootBundle.load('assets/fonts/Inter-Regular.ttf'),
+        tebal: await rootBundle.load('assets/fonts/Inter-Bold.ttf'),
+        judul: await rootBundle.load('assets/fonts/SpaceGrotesk-Bold.ttf'),
+      );
+      final isi = await buatPdfLaporan(
+        laporan: laporan,
+        namaGrup: grup.nama,
+        jenis: grup.periode,
+        font: font,
+        dibuat: sekarang,
+      );
+      final nama = 'laporan-kas-${DateFormat('yyyy-MM').format(bulan)}.pdf';
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile.fromData(isi, mimeType: 'application/pdf', name: nama)],
+          fileNameOverrides: [nama],
+          text: 'Laporan kas ${grup.nama} ${namaBulan(bulan)}',
+        ),
+      );
+    } catch (e) {
+      if (context.mounted) _pesan(context, 'Gagal membuat laporan: $e');
+    }
+  }
+
+  Future<DateTime?> _pilihBulan(BuildContext context, DateTime sekarang) {
+    final pilihan = [for (var i = 0; i < 12; i++) DateTime(sekarang.year, sekarang.month - i)];
+    return showModalBottomSheet<DateTime>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text('Laporan bulan apa?', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
+            ),
+            for (final b in pilihan)
+              ListTile(title: Text(namaBulan(b)), onTap: () => Navigator.pop(context, b)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _excel(BuildContext context, WidgetRef ref) async {
+    try {
+      final grup = ref.read(grupProvider).value!;
+      final isi = await ref
+          .read(cadanganRepositoryProvider)
+          .eksporExcel(jenis: grup.periode, saldoAwal: grup.saldoAwal, namaGrup: grup.nama);
+      final hasil = await FilePicker.saveFile(
+        fileName: CadanganRepository.namaFileExcel(ref.read(jamProvider)()),
+        bytes: isi,
+        dialogTitle: 'Simpan file Excel',
+      );
+      if (hasil != null && context.mounted) _pesan(context, 'File Excel tersimpan');
+    } catch (e) {
+      if (context.mounted) _pesan(context, 'Gagal ekspor: $e');
+    }
+  }
+
+  Future<void> _backup(BuildContext context, WidgetRef ref) async {
+    try {
+      final sekarang = ref.read(jamProvider)();
+      final isi = await ref.read(cadanganRepositoryProvider).buatBackup(sekarang);
+      final hasil = await FilePicker.saveFile(
+        fileName: CadanganRepository.namaFileBackup(sekarang),
+        bytes: isi,
+        dialogTitle: 'Simpan backup',
+      );
+      if (hasil != null && context.mounted) {
+        _pesan(context, 'Backup tersimpan. Salin juga ke Google Drive supaya lebih aman.');
+      }
+    } catch (e) {
+      if (context.mounted) _pesan(context, 'Gagal membuat backup: $e');
+    }
+  }
+
+  Future<void> _pulihkan(BuildContext context, WidgetRef ref) async {
+    final yakin = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Pulihkan dari backup?'),
+        content: const Text(
+          'Semua data di HP ini akan DIGANTI dengan isi file backup. Kalau ragu, buat backup sekarang dulu.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Batal')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Pilih file')),
+        ],
+      ),
+    );
+    if (yakin != true) return;
+    try {
+      final file = await FilePicker.pickFiles(dialogTitle: 'Pilih file backup KASIN');
+      if (file.isEmpty) return;
+      final isi = await file.first.xFile.readAsBytes();
+      await ref.read(cadanganRepositoryProvider).pulihkan(isi);
+      if (context.mounted) _pesan(context, 'Data berhasil dipulihkan');
+    } on FormatException catch (e) {
+      if (context.mounted) _pesan(context, e.message);
+    } catch (e) {
+      if (context.mounted) _pesan(context, 'Gagal memulihkan: $e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    Widget baris(IconData ikon, String judul, String sub, VoidCallback aksi) => ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+      leading: Icon(ikon),
+      title: Text(judul, style: const TextStyle(fontWeight: FontWeight.w600)),
+      subtitle: Text(sub),
+      onTap: aksi,
+    );
+    return KartuTebal(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Column(
+        children: [
+          baris(Icons.picture_as_pdf_outlined, 'Laporan PDF untuk anggota', 'Kirim ke grup WA biar transparan', () => _laporanPdf(context, ref)),
+          const Divider(indent: 16, endIndent: 16),
+          baris(Icons.table_view_outlined, 'Ekspor ke Excel', 'Buat lapor ke wali kelas atau pengurus', () => _excel(context, ref)),
+          const Divider(indent: 16, endIndent: 16),
+          baris(Icons.backup_outlined, 'Buat backup', 'Simpan semua data ke file', () => _backup(context, ref)),
+          const Divider(indent: 16, endIndent: 16),
+          baris(Icons.settings_backup_restore, 'Pulihkan dari backup', 'Pakai file backup dari HP lama', () => _pulihkan(context, ref)),
+        ],
+      ),
+    );
+  }
+}

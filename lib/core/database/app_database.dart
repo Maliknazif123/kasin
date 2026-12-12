@@ -13,7 +13,7 @@ export 'tables.dart';
 
 part 'app_database.g.dart';
 
-@DriftDatabase(tables: [Anggota, Transaksi, Pengaturan])
+@DriftDatabase(tables: [Anggota, Transaksi, Undian, Pengaturan])
 class AppDatabase extends _$AppDatabase {
   /// Database sungguhan, disimpan di memori HP sebagai file kasin.sqlite.
   AppDatabase() : super(driftDatabase(name: namaFile));
@@ -28,12 +28,16 @@ class AppDatabase extends _$AppDatabase {
   ///
   /// Riwayat versi:
   /// 1 = awal (anggota, transaksi, pengaturan)
+  /// 2 = tambah tabel undian (arisan)
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
+    onUpgrade: (m, dari, ke) async {
+      if (dari < 2) await m.createTable(undian);
+    },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },
@@ -42,6 +46,7 @@ class AppDatabase extends _$AppDatabase {
   /// Menghapus semua data (dipakai di menu "Hapus semua data").
   Future<void> hapusSemua() => transaction(() async {
     await delete(transaksi).go();
+    await delete(undian).go();
     await delete(anggota).go();
     await delete(pengaturan).go();
   });

@@ -9,12 +9,15 @@ environment:
 dependencies:
   drift: ^2.36.0
   drift_flutter: ^0.3.1
+  excel: ^4.0.6
+  file_picker: ^13.6.1
   flutter:
     sdk: flutter
   flutter_riverpod: ^3.5.0
   intl: ^0.20.3
   material_ui: ^1.1.0
   path_provider: ^2.1.6
+  pdf: ^3.12.0
   share_plus: ^13.3.1
   url_launcher: ^6.3.3
 
@@ -24,6 +27,7 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   drift_dev: ^2.36.0
   build_runner: ^2.17.1
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
@@ -46,3 +50,14 @@ flutter:
           weight: 600
         - asset: assets/fonts/Inter-Bold.ttf
           weight: 700
+
+# Ikon aplikasi. Setelah mengganti gambar di assets/ikon, jalankan:
+#   dart run flutter_launcher_icons
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: assets/ikon/ikon.png
+  adaptive_icon_background: "#C6F432"
+  adaptive_icon_foreground: assets/ikon/ikon-depan.png
+  adaptive_icon_monochrome: assets/ikon/ikon-mono.png
+  min_sdk_android: 24

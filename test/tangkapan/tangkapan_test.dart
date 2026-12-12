@@ -90,6 +90,19 @@ void main() {
     testWidgets('rekap $akhiran', (t) => potret(t, '4-rekap-$akhiran', gelap: gelap, aksi: keMenu('Rekap')));
     testWidgets('lainnya $akhiran', (t) => potret(t, '5-lainnya-$akhiran', gelap: gelap, aksi: keMenu('Lainnya')));
     testWidgets(
+      'arisan $akhiran',
+      (t) => potret(
+        t,
+        '7-arisan-$akhiran',
+        gelap: gelap,
+        aksi: (t) async {
+          await keMenu('Lainnya')(t);
+          await t.tap(find.text('Arisan'));
+          await t.pumpAndSettle();
+        },
+      ),
+    );
+    testWidgets(
       'catat $akhiran',
       (t) => potret(
         t,

@@ -13,7 +13,13 @@ dan bagikan rekap bulanan ala "Wrapped". Semua data tersimpan di HP
   tagih per orang atau kirim pesan tagihan grup lewat WhatsApp.
 - **Catat (+)**: pengeluaran atau pemasukan lain. Hapus bisa dibatalkan.
 - **Rekap**: kartu "Kas Wrapped" per bulan, siap di-screenshot atau dibagikan.
+- **Arisan**: kocok pemenang dengan animasi, giliran otomatis (yang sudah dapat
+  tidak ikut dikocok lagi), umumkan pemenang lewat WhatsApp.
+- **Laporan PDF** bulanan untuk dibagikan ke anggota atau wali kelas.
+- **Ekspor Excel** (sheet Transaksi, Iuran, Ringkasan).
+- **Backup & pulihkan** semua data ke satu file `.json`, cocok saat ganti HP.
 - **Lainnya**: mode tampilan Otomatis/Terang/Gelap, ubah info grup, hapus data.
+- Ikon aplikasi sendiri (dibuat dengan `flutter_launcher_icons`).
 - Tombol cepat terang/gelap di pojok kanan atas beranda.
 
 ## Cara menjalankan
@@ -31,6 +37,10 @@ dan bagikan rekap bulanan ala "Wrapped". Semua data tersimpan di HP
 Selama `flutter run` berjalan, tekan `r` untuk *hot reload* dan `q` untuk berhenti.
 
 Mau coba cepat? Di layar pertama tekan **Coba dulu pakai data contoh**.
+
+## Rilis
+
+Panduan kunci rilis dan upload ke Google Play ada di [docs/RILIS.md](docs/RILIS.md).
 
 ## Menjalankan tes
 

@@ -74,4 +74,21 @@ void main() {
     await ketukLaluTunggu(tester, find.byTooltip('Ganti ke mode gelap'));
     expect(Theme.of(tester.element(find.text('Kas XII IPA 2'))).brightness, Brightness.dark);
   });
+
+  testWidgets('kocok arisan lalu simpan pemenang', (tester) async {
+    await buka(tester);
+    await tester.tap(find.text('Lainnya').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Arisan'));
+    await tester.pumpAndSettle();
+    expect(find.text('2/6 DAPAT'), findsOneWidget);
+    await tester.tap(find.text('Kocok pemenang'));
+    for (var i = 0; i < 60 && find.text('Selamat!').evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('Selamat!'), findsOneWidget);
+    await ketukLaluTunggu(tester, find.text('Simpan'));
+    expect(find.text('3/6 DAPAT'), findsOneWidget);
+  });
 }

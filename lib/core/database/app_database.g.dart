@@ -917,6 +917,366 @@ class TransaksiCompanion extends UpdateCompanion<TransaksiData> {
   }
 }
 
+class $UndianTable extends Undian with TableInfo<$UndianTable, UndianData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $UndianTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _anggotaIdMeta = const VerificationMeta(
+    'anggotaId',
+  );
+  @override
+  late final GeneratedColumn<int> anggotaId = GeneratedColumn<int>(
+    'anggota_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES anggota (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _putaranMeta = const VerificationMeta(
+    'putaran',
+  );
+  @override
+  late final GeneratedColumn<int> putaran = GeneratedColumn<int>(
+    'putaran',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nominalMeta = const VerificationMeta(
+    'nominal',
+  );
+  @override
+  late final GeneratedColumn<int> nominal = GeneratedColumn<int>(
+    'nominal',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _tanggalMeta = const VerificationMeta(
+    'tanggal',
+  );
+  @override
+  late final GeneratedColumn<DateTime> tanggal = GeneratedColumn<DateTime>(
+    'tanggal',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    anggotaId,
+    putaran,
+    nominal,
+    tanggal,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'undian';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<UndianData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('anggota_id')) {
+      context.handle(
+        _anggotaIdMeta,
+        anggotaId.isAcceptableOrUnknown(data['anggota_id']!, _anggotaIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_anggotaIdMeta);
+    }
+    if (data.containsKey('putaran')) {
+      context.handle(
+        _putaranMeta,
+        putaran.isAcceptableOrUnknown(data['putaran']!, _putaranMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_putaranMeta);
+    }
+    if (data.containsKey('nominal')) {
+      context.handle(
+        _nominalMeta,
+        nominal.isAcceptableOrUnknown(data['nominal']!, _nominalMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nominalMeta);
+    }
+    if (data.containsKey('tanggal')) {
+      context.handle(
+        _tanggalMeta,
+        tanggal.isAcceptableOrUnknown(data['tanggal']!, _tanggalMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tanggalMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  UndianData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return UndianData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      anggotaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}anggota_id'],
+      )!,
+      putaran: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}putaran'],
+      )!,
+      nominal: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}nominal'],
+      )!,
+      tanggal: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}tanggal'],
+      )!,
+    );
+  }
+
+  @override
+  $UndianTable createAlias(String alias) {
+    return $UndianTable(attachedDatabase, alias);
+  }
+}
+
+class UndianData extends DataClass implements Insertable<UndianData> {
+  final int id;
+
+  /// Kalau anggota dihapus, riwayat undiannya ikut terhapus.
+  final int anggotaId;
+
+  /// Putaran ke berapa (1, 2, ...). Satu putaran selesai kalau semua anggota sudah menang.
+  final int putaran;
+
+  /// Uang yang diterima pemenang (iuran x jumlah peserta saat dikocok).
+  final int nominal;
+  final DateTime tanggal;
+  const UndianData({
+    required this.id,
+    required this.anggotaId,
+    required this.putaran,
+    required this.nominal,
+    required this.tanggal,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['anggota_id'] = Variable<int>(anggotaId);
+    map['putaran'] = Variable<int>(putaran);
+    map['nominal'] = Variable<int>(nominal);
+    map['tanggal'] = Variable<DateTime>(tanggal);
+    return map;
+  }
+
+  UndianCompanion toCompanion(bool nullToAbsent) {
+    return UndianCompanion(
+      id: Value(id),
+      anggotaId: Value(anggotaId),
+      putaran: Value(putaran),
+      nominal: Value(nominal),
+      tanggal: Value(tanggal),
+    );
+  }
+
+  factory UndianData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return UndianData(
+      id: serializer.fromJson<int>(json['id']),
+      anggotaId: serializer.fromJson<int>(json['anggotaId']),
+      putaran: serializer.fromJson<int>(json['putaran']),
+      nominal: serializer.fromJson<int>(json['nominal']),
+      tanggal: serializer.fromJson<DateTime>(json['tanggal']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'anggotaId': serializer.toJson<int>(anggotaId),
+      'putaran': serializer.toJson<int>(putaran),
+      'nominal': serializer.toJson<int>(nominal),
+      'tanggal': serializer.toJson<DateTime>(tanggal),
+    };
+  }
+
+  UndianData copyWith({
+    int? id,
+    int? anggotaId,
+    int? putaran,
+    int? nominal,
+    DateTime? tanggal,
+  }) => UndianData(
+    id: id ?? this.id,
+    anggotaId: anggotaId ?? this.anggotaId,
+    putaran: putaran ?? this.putaran,
+    nominal: nominal ?? this.nominal,
+    tanggal: tanggal ?? this.tanggal,
+  );
+  UndianData copyWithCompanion(UndianCompanion data) {
+    return UndianData(
+      id: data.id.present ? data.id.value : this.id,
+      anggotaId: data.anggotaId.present ? data.anggotaId.value : this.anggotaId,
+      putaran: data.putaran.present ? data.putaran.value : this.putaran,
+      nominal: data.nominal.present ? data.nominal.value : this.nominal,
+      tanggal: data.tanggal.present ? data.tanggal.value : this.tanggal,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UndianData(')
+          ..write('id: $id, ')
+          ..write('anggotaId: $anggotaId, ')
+          ..write('putaran: $putaran, ')
+          ..write('nominal: $nominal, ')
+          ..write('tanggal: $tanggal')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, anggotaId, putaran, nominal, tanggal);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is UndianData &&
+          other.id == this.id &&
+          other.anggotaId == this.anggotaId &&
+          other.putaran == this.putaran &&
+          other.nominal == this.nominal &&
+          other.tanggal == this.tanggal);
+}
+
+class UndianCompanion extends UpdateCompanion<UndianData> {
+  final Value<int> id;
+  final Value<int> anggotaId;
+  final Value<int> putaran;
+  final Value<int> nominal;
+  final Value<DateTime> tanggal;
+  const UndianCompanion({
+    this.id = const Value.absent(),
+    this.anggotaId = const Value.absent(),
+    this.putaran = const Value.absent(),
+    this.nominal = const Value.absent(),
+    this.tanggal = const Value.absent(),
+  });
+  UndianCompanion.insert({
+    this.id = const Value.absent(),
+    required int anggotaId,
+    required int putaran,
+    required int nominal,
+    required DateTime tanggal,
+  }) : anggotaId = Value(anggotaId),
+       putaran = Value(putaran),
+       nominal = Value(nominal),
+       tanggal = Value(tanggal);
+  static Insertable<UndianData> custom({
+    Expression<int>? id,
+    Expression<int>? anggotaId,
+    Expression<int>? putaran,
+    Expression<int>? nominal,
+    Expression<DateTime>? tanggal,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (anggotaId != null) 'anggota_id': anggotaId,
+      if (putaran != null) 'putaran': putaran,
+      if (nominal != null) 'nominal': nominal,
+      if (tanggal != null) 'tanggal': tanggal,
+    });
+  }
+
+  UndianCompanion copyWith({
+    Value<int>? id,
+    Value<int>? anggotaId,
+    Value<int>? putaran,
+    Value<int>? nominal,
+    Value<DateTime>? tanggal,
+  }) {
+    return UndianCompanion(
+      id: id ?? this.id,
+      anggotaId: anggotaId ?? this.anggotaId,
+      putaran: putaran ?? this.putaran,
+      nominal: nominal ?? this.nominal,
+      tanggal: tanggal ?? this.tanggal,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (anggotaId.present) {
+      map['anggota_id'] = Variable<int>(anggotaId.value);
+    }
+    if (putaran.present) {
+      map['putaran'] = Variable<int>(putaran.value);
+    }
+    if (nominal.present) {
+      map['nominal'] = Variable<int>(nominal.value);
+    }
+    if (tanggal.present) {
+      map['tanggal'] = Variable<DateTime>(tanggal.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UndianCompanion(')
+          ..write('id: $id, ')
+          ..write('anggotaId: $anggotaId, ')
+          ..write('putaran: $putaran, ')
+          ..write('nominal: $nominal, ')
+          ..write('tanggal: $tanggal')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $PengaturanTable extends Pengaturan
     with TableInfo<$PengaturanTable, PengaturanData> {
   @override
@@ -1130,6 +1490,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $AnggotaTable anggota = $AnggotaTable(this);
   late final $TransaksiTable transaksi = $TransaksiTable(this);
+  late final $UndianTable undian = $UndianTable(this);
   late final $PengaturanTable pengaturan = $PengaturanTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -1138,6 +1499,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     anggota,
     transaksi,
+    undian,
     pengaturan,
   ];
   @override
@@ -1148,6 +1510,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('transaksi', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'anggota',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('undian', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -1186,6 +1555,25 @@ final class $$AnggotaTableReferences
     ).filter((f) => f.anggotaId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_transaksiRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$UndianTable, List<UndianData>> _undianRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.undian,
+    aliasName: 'anggota__id__undian__anggota_id',
+  );
+
+  $$UndianTableProcessedTableManager get undianRefs {
+    final manager = $$UndianTableTableManager(
+      $_db,
+      $_db.undian,
+    ).filter((f) => f.anggotaId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_undianRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -1247,6 +1635,31 @@ class $$AnggotaTableFilterComposer
           }) => $$TransaksiTableFilterComposer(
             $db: $db,
             $table: $db.transaksi,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> undianRefs(
+    Expression<bool> Function($$UndianTableFilterComposer f) f,
+  ) {
+    final $$UndianTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.undian,
+      getReferencedColumn: (t) => t.anggotaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UndianTableFilterComposer(
+            $db: $db,
+            $table: $db.undian,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -1350,6 +1763,31 @@ class $$AnggotaTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> undianRefs<T extends Object>(
+    Expression<T> Function($$UndianTableAnnotationComposer a) f,
+  ) {
+    final $$UndianTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.undian,
+      getReferencedColumn: (t) => t.anggotaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UndianTableAnnotationComposer(
+            $db: $db,
+            $table: $db.undian,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$AnggotaTableTableManager
@@ -1365,7 +1803,7 @@ class $$AnggotaTableTableManager
           $$AnggotaTableUpdateCompanionBuilder,
           (AnggotaData, $$AnggotaTableReferences),
           AnggotaData,
-          PrefetchHooks Function({bool transaksiRefs})
+          PrefetchHooks Function({bool transaksiRefs, bool undianRefs})
         > {
   $$AnggotaTableTableManager(_$AppDatabase db, $AnggotaTable table)
     : super(
@@ -1418,10 +1856,13 @@ class $$AnggotaTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({transaksiRefs = false}) {
+          prefetchHooksCallback: ({transaksiRefs = false, undianRefs = false}) {
             return PrefetchHooks(
               db: db,
-              explicitlyWatchedTables: [if (transaksiRefs) db.transaksi],
+              explicitlyWatchedTables: [
+                if (transaksiRefs) db.transaksi,
+                if (undianRefs) db.undian,
+              ],
               addJoins: null,
               getPrefetchedDataCallback: (items) async {
                 return [
@@ -1437,6 +1878,22 @@ class $$AnggotaTableTableManager
                           ._transaksiRefsTable(db),
                       managerFromTypedResult: (p0) =>
                           $$AnggotaTableReferences(db, table, p0).transaksiRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'anggota_id',
+                      typedResults: items,
+                    ),
+                  if (undianRefs)
+                    await $_getPrefetchedDataByColumns<
+                      AnggotaData,
+                      $AnggotaTable,
+                      UndianData,
+                      $UndianTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$AnggotaTableReferences
+                          ._undianRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$AnggotaTableReferences(db, table, p0).undianRefs,
                       currentColumn: 'id',
                       referencedColumn: 'anggota_id',
                       typedResults: items,
@@ -1461,7 +1918,7 @@ typedef $$AnggotaTableProcessedTableManager =
       $$AnggotaTableUpdateCompanionBuilder,
       (AnggotaData, $$AnggotaTableReferences),
       AnggotaData,
-      PrefetchHooks Function({bool transaksiRefs})
+      PrefetchHooks Function({bool transaksiRefs, bool undianRefs})
     >;
 typedef $$TransaksiTableCreateCompanionBuilder = TransaksiCompanion Function({
   Value<int> id,
@@ -1830,6 +2287,313 @@ typedef $$TransaksiTableProcessedTableManager =
       TransaksiData,
       PrefetchHooks Function({bool anggotaId})
     >;
+typedef $$UndianTableCreateCompanionBuilder = UndianCompanion Function({
+  Value<int> id,
+  required int anggotaId,
+  required int putaran,
+  required int nominal,
+  required DateTime tanggal,
+});
+typedef $$UndianTableUpdateCompanionBuilder = UndianCompanion Function({
+  Value<int> id,
+  Value<int> anggotaId,
+  Value<int> putaran,
+  Value<int> nominal,
+  Value<DateTime> tanggal,
+});
+
+final class $$UndianTableReferences
+    extends BaseReferences<_$AppDatabase, $UndianTable, UndianData> {
+  $$UndianTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $AnggotaTable _anggotaIdTable(_$AppDatabase db) =>
+      db.anggota.createAlias('undian__anggota_id__anggota__id');
+
+  $$AnggotaTableProcessedTableManager get anggotaId {
+    final $_column = $_itemColumn<int>('anggota_id')!;
+
+    final manager = $$AnggotaTableTableManager(
+      $_db,
+      $_db.anggota,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_anggotaIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$UndianTableFilterComposer
+    extends Composer<_$AppDatabase, $UndianTable> {
+  $$UndianTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get putaran => $composableBuilder(
+    column: $table.putaran,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get nominal => $composableBuilder(
+    column: $table.nominal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get tanggal => $composableBuilder(
+    column: $table.tanggal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$AnggotaTableFilterComposer get anggotaId {
+    final $$AnggotaTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.anggotaId,
+      referencedTable: $db.anggota,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AnggotaTableFilterComposer(
+            $db: $db,
+            $table: $db.anggota,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$UndianTableOrderingComposer
+    extends Composer<_$AppDatabase, $UndianTable> {
+  $$UndianTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get putaran => $composableBuilder(
+    column: $table.putaran,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get nominal => $composableBuilder(
+    column: $table.nominal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get tanggal => $composableBuilder(
+    column: $table.tanggal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$AnggotaTableOrderingComposer get anggotaId {
+    final $$AnggotaTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.anggotaId,
+      referencedTable: $db.anggota,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AnggotaTableOrderingComposer(
+            $db: $db,
+            $table: $db.anggota,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$UndianTableAnnotationComposer
+    extends Composer<_$AppDatabase, $UndianTable> {
+  $$UndianTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get putaran =>
+      $composableBuilder(column: $table.putaran, builder: (column) => column);
+
+  GeneratedColumn<int> get nominal =>
+      $composableBuilder(column: $table.nominal, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get tanggal =>
+      $composableBuilder(column: $table.tanggal, builder: (column) => column);
+
+  $$AnggotaTableAnnotationComposer get anggotaId {
+    final $$AnggotaTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.anggotaId,
+      referencedTable: $db.anggota,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AnggotaTableAnnotationComposer(
+            $db: $db,
+            $table: $db.anggota,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$UndianTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $UndianTable,
+          UndianData,
+          $$UndianTableFilterComposer,
+          $$UndianTableOrderingComposer,
+          $$UndianTableAnnotationComposer,
+          $$UndianTableCreateCompanionBuilder,
+          $$UndianTableUpdateCompanionBuilder,
+          (UndianData, $$UndianTableReferences),
+          UndianData,
+          PrefetchHooks Function({bool anggotaId})
+        > {
+  $$UndianTableTableManager(_$AppDatabase db, $UndianTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$UndianTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$UndianTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$UndianTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> anggotaId = const Value.absent(),
+                Value<int> putaran = const Value.absent(),
+                Value<int> nominal = const Value.absent(),
+                Value<DateTime> tanggal = const Value.absent(),
+              }) => UndianCompanion(
+                id: id,
+                anggotaId: anggotaId,
+                putaran: putaran,
+                nominal: nominal,
+                tanggal: tanggal,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int anggotaId,
+                required int putaran,
+                required int nominal,
+                required DateTime tanggal,
+              }) => UndianCompanion.insert(
+                id: id,
+                anggotaId: anggotaId,
+                putaran: putaran,
+                nominal: nominal,
+                tanggal: tanggal,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$UndianTable, UndianData>(table),
+                  $$UndianTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({anggotaId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (anggotaId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.anggotaId,
+                        referencedTable: $$UndianTableReferences
+                            ._anggotaIdTable(db),
+                        referencedColumn: $$UndianTableReferences
+                            ._anggotaIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$UndianTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $UndianTable,
+      UndianData,
+      $$UndianTableFilterComposer,
+      $$UndianTableOrderingComposer,
+      $$UndianTableAnnotationComposer,
+      $$UndianTableCreateCompanionBuilder,
+      $$UndianTableUpdateCompanionBuilder,
+      (UndianData, $$UndianTableReferences),
+      UndianData,
+      PrefetchHooks Function({bool anggotaId})
+    >;
 typedef $$PengaturanTableCreateCompanionBuilder = PengaturanCompanion Function({
   required String kunci,
   required String nilai,
@@ -1983,6 +2747,8 @@ class $AppDatabaseManager {
       $$AnggotaTableTableManager(_db, _db.anggota);
   $$TransaksiTableTableManager get transaksi =>
       $$TransaksiTableTableManager(_db, _db.transaksi);
+  $$UndianTableTableManager get undian =>
+      $$UndianTableTableManager(_db, _db.undian);
   $$PengaturanTableTableManager get pengaturan =>
       $$PengaturanTableTableManager(_db, _db.pengaturan);
 }

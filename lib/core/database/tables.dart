@@ -43,6 +43,21 @@ class Transaksi extends Table {
   DateTimeColumn get dibuatPada => dateTime().withDefault(currentDateAndTime)();
 }
 
+/// Hasil kocokan arisan: siapa yang menang di putaran berapa.
+class Undian extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// Kalau anggota dihapus, riwayat undiannya ikut terhapus.
+  IntColumn get anggotaId => integer().references(Anggota, #id, onDelete: KeyAction.cascade)();
+
+  /// Putaran ke berapa (1, 2, ...). Satu putaran selesai kalau semua anggota sudah menang.
+  IntColumn get putaran => integer()();
+
+  /// Uang yang diterima pemenang (iuran x jumlah peserta saat dikocok).
+  IntColumn get nominal => integer()();
+  DateTimeColumn get tanggal => dateTime()();
+}
+
 /// Pengaturan sederhana berbentuk kunci-nilai (nama grup, iuran, tema, dll).
 class Pengaturan extends Table {
   TextColumn get kunci => text()();

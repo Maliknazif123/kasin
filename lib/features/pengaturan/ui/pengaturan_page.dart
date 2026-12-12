@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/kartu_tebal.dart';
+import '../../arisan/ui/arisan_page.dart';
+import '../../cadangan/ui/menu_data.dart';
 import '../data/pengaturan_repository.dart';
 import 'form_grup.dart';
 
@@ -44,6 +46,20 @@ class PengaturanPage extends ConsumerWidget {
               ],
             ),
           ),
+          const SizedBox(height: 16),
+          KartuTebal(
+            padding: EdgeInsets.zero,
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              leading: const Icon(Icons.casino_outlined),
+              title: const Text('Arisan', style: TextStyle(fontWeight: FontWeight.w600)),
+              subtitle: const Text('Kocok pemenang dan lihat giliran'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ArisanPage())),
+            ),
+          ),
+          const SizedBox(height: 16),
+          const MenuData(),
           const SizedBox(height: 16),
           if (grup != null)
             KartuTebal(
@@ -93,7 +109,7 @@ class PengaturanPage extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            'Semua data tersimpan di HP ini saja, tanpa login dan tanpa server.',
+            'Semua data tersimpan di HP ini saja, tanpa login dan tanpa server. Rajin-rajin buat backup ya.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, color: context.gaya.redup),
           ),

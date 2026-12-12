@@ -9,6 +9,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/chip_status.dart';
 import '../../../core/widgets/kartu_tebal.dart';
 import '../../anggota/data/anggota_repository.dart';
+import '../../arisan/data/arisan_repository.dart';
 import '../../iuran/domain/periode.dart';
 import '../../pengaturan/data/pengaturan_repository.dart';
 import '../../pengaturan/ui/form_grup.dart';
@@ -155,6 +156,20 @@ Future<void> isiDataContoh(AppDatabase db, DateTime sekarang) async {
     nominal: 90000,
     catatan: 'Fotokopi modul',
     tanggal: sekarang.subtract(const Duration(days: 5)),
+  );
+  // Dua anggota sudah dapat arisan di putaran pertama.
+  final arisan = ArisanRepository(db);
+  await arisan.simpanPemenang(
+    anggotaId: anggota[1].id,
+    putaran: 1,
+    nominal: 120000,
+    tanggal: awalPeriode(geserPeriode(kini, jenis, -2)),
+  );
+  await arisan.simpanPemenang(
+    anggotaId: anggota[4].id,
+    putaran: 1,
+    nominal: 120000,
+    tanggal: awalPeriode(geserPeriode(kini, jenis, -1)),
   );
   await PengaturanRepository(db).simpanGrup(
     const InfoGrup(
