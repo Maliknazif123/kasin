@@ -131,7 +131,9 @@ void main() {
     await tester.tap(find.text('Arisan'));
     await tester.pumpAndSettle();
     expect(find.text('2/6 DAPAT'), findsOneWidget);
-    await tester.tap(find.text('Kocok pemenang'));
+    await ketukLaluTunggu(tester, find.text('Kocok pemenang'));
+    expect(find.text('Siapa yang beruntung?'), findsOneWidget);
+    await tester.tap(find.text('Putar sekarang!'));
     for (var i = 0; i < 60 && find.text('Selamat!').evaluate().isEmpty; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }

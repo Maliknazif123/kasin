@@ -5,6 +5,7 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
@@ -85,6 +86,7 @@ void main() {
     bool anggotaMode = false,
     bool online = false,
     bool tutorial = false,
+    bool tunggu = true,
     Future<void> Function(WidgetTester)? aksi,
   }) async {
     await tester.runAsync(_muatFont);
@@ -109,7 +111,7 @@ void main() {
       if (!kosong) await isiDataContoh(db, kini);
       if (gelap) await db.into(db.pengaturan).insert(PengaturanCompanion.insert(kunci: 'tema', nilai: 'dark'));
       if (!tutorial) await db.into(db.pengaturan).insert(PengaturanCompanion.insert(kunci: kunciTutorial, nilai: '1'));
-      final overrides = [databaseProvider.overrideWithValue(db), jamProvider.overrideWithValue(() => kini)];
+      final overrides = [databaseProvider.overrideWithValue(db), jamProvider.overrideWithValue(() => kini), acakProvider.overrideWithValue(Random(7))];
       final anggota = await AnggotaRepository(db).pantauSemua().first;
       Pengajuan aju(String id, int i, String catatan) => Pengajuan(
         id: id,
@@ -169,7 +171,7 @@ void main() {
     if (aksi != null) {
       await aksi(tester);
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
-      await tester.pumpAndSettle();
+      tunggu ? await tester.pumpAndSettle() : await tester.pump();
     }
     await expectLater(find.byType(KasinApp), matchesGoldenFile(_miring ? 'gambar/miring/$berkas.png' : (_aman ? 'gambar/aman/$berkas.png' : 'gambar/$berkas.png')));
   }
@@ -247,6 +249,44 @@ void main() {
           await keMenu('Lainnya')(t);
           await t.tap(find.text('Arisan'));
           await t.pumpAndSettle();
+        },
+      ),
+    );
+    Future<void> keKocok(WidgetTester t) async {
+      await keMenu('Lainnya')(t);
+      await t.tap(find.text('Arisan'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Kocok pemenang'));
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('kocok $akhiran', (t) => potret(t, '15-kocok-$akhiran', gelap: gelap, aksi: keKocok));
+    testWidgets(
+      'kocok-putar $akhiran',
+      (t) => potret(
+        t,
+        '15-kocok-putar-$akhiran',
+        gelap: gelap,
+        tunggu: false,
+        aksi: (t) async {
+          await keKocok(t);
+          await t.tap(find.text('Putar sekarang!'));
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 1100));
+        },
+      ),
+    );
+    testWidgets(
+      'kocok-menang $akhiran',
+      (t) => potret(
+        t,
+        '15-kocok-menang-$akhiran',
+        gelap: gelap,
+        aksi: (t) async {
+          await keKocok(t);
+          await t.tap(find.text('Putar sekarang!'));
+          await t.pump(const Duration(milliseconds: 5000));
+          await t.pump(const Duration(milliseconds: 900));
         },
       ),
     );
