@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:kasin/app.dart';
+import 'package:kasin/features/perkenalan/ui/cara_pakai_page.dart';
 import 'package:kasin/core/database/app_database.dart';
 import 'package:kasin/core/providers.dart';
 import 'package:kasin/features/anggota/data/anggota_repository.dart';
@@ -80,6 +81,7 @@ void main() {
     bool kosong = false,
     bool anggotaMode = false,
     bool online = false,
+    bool tutorial = false,
     Future<void> Function(WidgetTester)? aksi,
   }) async {
     await tester.runAsync(_muatFont);
@@ -93,6 +95,7 @@ void main() {
     await tester.runAsync(() async {
       if (!kosong) await isiDataContoh(db, kini);
       if (gelap) await db.into(db.pengaturan).insert(PengaturanCompanion.insert(kunci: 'tema', nilai: 'dark'));
+      if (!tutorial) await db.into(db.pengaturan).insert(PengaturanCompanion.insert(kunci: kunciTutorial, nilai: '1'));
       final overrides = [databaseProvider.overrideWithValue(db), jamProvider.overrideWithValue(() => kini)];
       final anggota = await AnggotaRepository(db).pantauSemua().first;
       Pengajuan aju(String id, int i, String catatan) => Pengajuan(
@@ -166,6 +169,24 @@ void main() {
   for (final gelap in [false, true]) {
     final akhiran = gelap ? 'gelap' : 'terang';
     testWidgets('mulai $akhiran', (t) => potret(t, '1-mulai-$akhiran', gelap: gelap, kosong: true));
+    for (var n = 0; n < langkahTutorial.length; n++) {
+      testWidgets(
+        'tutorial ${n + 1} $akhiran',
+        (t) => potret(
+          t,
+          '0-tutorial-${n + 1}-$akhiran',
+          gelap: gelap,
+          kosong: true,
+          tutorial: true,
+          aksi: (t) async {
+            for (var i = 0; i < n; i++) {
+              await t.tap(find.text('Lanjut'));
+              await t.pumpAndSettle();
+            }
+          },
+        ),
+      );
+    }
     testWidgets('beranda $akhiran', (t) => potret(t, '2-beranda-$akhiran', gelap: gelap));
     testWidgets('anggota $akhiran', (t) => potret(t, '3-anggota-$akhiran', gelap: gelap, aksi: keMenu('Anggota')));
     testWidgets('rekap $akhiran', (t) => potret(t, '4-rekap-$akhiran', gelap: gelap, aksi: keMenu('Rekap')));

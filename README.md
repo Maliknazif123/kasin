@@ -28,6 +28,7 @@ anggota bisa gabung dari HP mereka sendiri. Tersedia mode terang dan gelap.
 - **Laporan web**: link yang sama bisa dibuka di browser tanpa install aplikasi
   (Firebase Firestore paket gratis + GitHub Pages).
 - **Backup & pulihkan** semua data ke satu file `.json`, cocok saat ganti HP.
+- **Cara pakai**: tutorial singkat muncul saat pertama buka (bisa dibuka lagi dari Lainnya).
 - **Lainnya**: mode tampilan Otomatis/Terang/Gelap, ubah info grup, hapus data.
 - Ikon aplikasi sendiri (dibuat dengan `flutter_launcher_icons`).
 - Tombol cepat terang/gelap di pojok kanan atas beranda.

@@ -2,6 +2,7 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../perkenalan/ui/cara_pakai_page.dart';
 
 import '../../../core/format/rupiah.dart';
 import '../../../core/format/tanggal.dart';
@@ -442,6 +443,12 @@ class _ProfilAnggota extends ConsumerWidget {
             ),
           ),
         const SizedBox(height: 22),
+        OutlinedButton.icon(
+          onPressed: () => bukaCaraPakai(context),
+          icon: const Icon(Icons.play_circle_outline),
+          label: const Text('Cara pakai'),
+        ),
+        const SizedBox(height: 10),
         OutlinedButton.icon(
           onPressed: () => _keluar(context, ref),
           icon: const Icon(Icons.logout),

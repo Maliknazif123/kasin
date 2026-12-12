@@ -8,6 +8,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:kasin/app.dart';
 import 'package:kasin/core/database/app_database.dart';
 import 'package:kasin/core/providers.dart';
+import 'package:kasin/features/perkenalan/ui/cara_pakai_page.dart';
 import 'package:kasin/features/perkenalan/ui/mulai_page.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,7 +16,7 @@ void main() {
   setUpAll(() => initializeDateFormatting('id_ID'));
   final kini = DateTime(2026, 12, 12, 13, 30);
 
-  Future<AppDatabase> buka(WidgetTester tester, {bool contoh = true}) async {
+  Future<AppDatabase> buka(WidgetTester tester, {bool contoh = true, bool tutorial = false}) async {
     final db = AppDatabase.untukTes(DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true));
     addTearDown(db.close);
     tester.view.physicalSize = const Size(1080, 2400);
@@ -24,6 +25,7 @@ void main() {
     // Database berjalan di luar jam palsu tes, jadi ditunggu dengan runAsync.
     await tester.runAsync(() async {
       if (contoh) await isiDataContoh(db, kini);
+      if (!tutorial) await db.into(db.pengaturan).insert(PengaturanCompanion.insert(kunci: kunciTutorial, nilai: '1'));
       await tester.pumpWidget(
         ProviderScope(
           overrides: [databaseProvider.overrideWithValue(db), jamProvider.overrideWithValue(() => kini)],
@@ -49,6 +51,23 @@ void main() {
     await tester.scrollUntilVisible(find.text('Coba dulu pakai data contoh'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('Aku anggota, mau gabung grup'), findsOneWidget);
     expect(find.text('Coba dulu pakai data contoh'), findsOneWidget);
+  });
+
+  testWidgets('pengguna baru melihat tutorial sekali, lalu layar mulai', (tester) async {
+    final db = await buka(tester, contoh: false, tutorial: true);
+    expect(find.text('Cara pakai KASIN'), findsOneWidget);
+    expect(find.text('Kas grup tanpa drama'), findsOneWidget);
+    for (var i = 1; i < langkahTutorial.length; i++) {
+      await tester.tap(find.text('Lanjut'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Transparan & seru'), findsOneWidget);
+    await ketukLaluTunggu(tester, find.text('Mulai pakai KASIN'));
+    expect(find.text('Kas grup tanpa drama.'), findsOneWidget);
+    final tersimpan = await tester.runAsync(
+      () => (db.select(db.pengaturan)..where((p) => p.kunci.equals(kunciTutorial))).getSingleOrNull(),
+    );
+    expect(tersimpan?.nilai, '1');
   });
 
   testWidgets('anggota membuka layar gabung grup dari layar mulai', (tester) async {

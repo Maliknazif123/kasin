@@ -2,6 +2,7 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../perkenalan/ui/cara_pakai_page.dart';
 
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
@@ -69,6 +70,18 @@ class PengaturanPage extends ConsumerWidget {
               subtitle: const Text('Anggota gabung, cek status, konfirmasi bayar'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const GrupOnlinePage())),
+            ),
+          ),
+          const SizedBox(height: 16),
+          KartuTebal(
+            padding: EdgeInsets.zero,
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              leading: const Icon(Icons.play_circle_outline),
+              title: const Text('Cara pakai', style: TextStyle(fontWeight: FontWeight.w600)),
+              subtitle: const Text('Tutorial singkat untuk bendahara dan anggota'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => bukaCaraPakai(context),
             ),
           ),
           const SizedBox(height: 16),

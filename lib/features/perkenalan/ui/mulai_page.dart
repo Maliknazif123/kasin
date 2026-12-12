@@ -15,6 +15,7 @@ import '../../iuran/domain/periode.dart';
 import '../../pengaturan/data/pengaturan_repository.dart';
 import '../../pengaturan/ui/form_grup.dart';
 import '../../transaksi/data/transaksi_repository.dart';
+import 'cara_pakai_page.dart';
 
 class MulaiPage extends ConsumerStatefulWidget {
   const MulaiPage({super.key});
@@ -28,6 +29,16 @@ class _MulaiPageState extends ConsumerState<MulaiPage> {
   final _isian = IsianGrup();
   final _nama = TextEditingController();
   bool _menyimpan = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Pertama kali buka aplikasi: tampilkan tutorial singkat dulu.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final sudah = await ref.read(pengaturanRepositoryProvider).baca(kunciTutorial);
+      if (sudah == null && mounted) await bukaCaraPakai(context);
+    });
+  }
 
   @override
   void dispose() {
@@ -72,6 +83,15 @@ class _MulaiPageState extends ConsumerState<MulaiPage> {
               Text('Kas grup tanpa drama.', style: teks.displaySmall),
               const SizedBox(height: 6),
               Text('Isi sebentar, langsung bisa nagih.', style: TextStyle(color: context.gaya.redup, fontSize: 16)),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                  onPressed: () => bukaCaraPakai(context),
+                  icon: const Icon(Icons.play_circle_outline),
+                  label: const Text('Lihat cara pakai (1 menit)'),
+                ),
+              ),
               const SizedBox(height: 20),
               KartuTebal(
                 child: Column(
