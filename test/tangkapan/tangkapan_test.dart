@@ -260,6 +260,35 @@ void main() {
       await t.pumpAndSettle();
     }
 
+    // VIDEO=1: rekam frame animasi kocok (25 fps) untuk video cara pakai.
+    testWidgets(
+      'video-kocok $akhiran',
+      (t) async {
+        if (Platform.environment['VIDEO'] != '1' || gelap) return;
+        await potret(
+        t,
+        '15-kocok-menang-$akhiran',
+        gelap: gelap,
+        aksi: (t) async {
+          await keKocok(t);
+          var i = 0;
+          Future<void> rekam() =>
+              expectLater(find.byType(KasinApp), matchesGoldenFile('gambar/video/k${(i++).toString().padLeft(3, '0')}.png'));
+          await rekam();
+          await t.tap(find.text('Putar sekarang!'));
+          await t.pump();
+          while (find.text('Bagikan ke grup WA').evaluate().isEmpty) {
+            await t.pump(const Duration(milliseconds: 40));
+            await rekam();
+          }
+          for (var j = 0; j < 75; j++) {
+            await t.pump(const Duration(milliseconds: 40));
+            await rekam();
+          }
+        },
+        );
+      },
+    );
     testWidgets('kocok $akhiran', (t) => potret(t, '15-kocok-$akhiran', gelap: gelap, aksi: keKocok));
     testWidgets(
       'kocok-putar $akhiran',

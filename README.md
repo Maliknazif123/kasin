@@ -21,7 +21,7 @@ anggota bisa gabung dari HP mereka sendiri. Tersedia mode terang dan gelap.
   tagih per orang atau kirim pesan tagihan grup lewat WhatsApp.
 - **Catat (+)**: pengeluaran atau pemasukan lain. Hapus bisa dibatalkan.
 - **Rekap**: kartu "Kas Wrapped" per bulan, dibagikan sebagai gambar plus teks.
-- **Arisan**: kocok pemenang dengan animasi, giliran otomatis (yang sudah dapat
+- **Arisan**: roda undian (spin) dengan konfeti, kartu pemenang dibagikan ke grup WA sebagai gambar, giliran otomatis (yang sudah dapat
   tidak ikut dikocok lagi), umumkan pemenang lewat WhatsApp.
 - **Laporan PDF** bulanan untuk dibagikan ke anggota atau wali kelas.
 - **Ekspor Excel** (sheet Transaksi, Iuran, Ringkasan).
