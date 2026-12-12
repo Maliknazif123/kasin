@@ -265,6 +265,7 @@ class _AnggotaPageState extends ConsumerState<AnggotaPage> {
                       children: [
                         Expanded(
                           child: FilledButton(
+                            style: FilledButton.styleFrom(backgroundColor: warnaHitam, foregroundColor: Colors.white),
                             onPressed: () async {
                               await Clipboard.setData(ClipboardData(text: pesanGrupTeks));
                               _info('Disalin, tinggal paste di WA');

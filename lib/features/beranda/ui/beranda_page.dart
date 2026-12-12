@@ -133,7 +133,13 @@ class BerandaPage extends ConsumerWidget {
                             width: double.infinity,
                             child: FilledButton(
                               onPressed: keAnggota,
-                              style: FilledButton.styleFrom(minimumSize: const Size(0, 46)),
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size(0, 46),
+                                padding: const EdgeInsets.symmetric(horizontal: 8),
+                                backgroundColor: warnaHitam,
+                                foregroundColor: Colors.white,
+                                textStyle: const TextStyle(fontFamily: fontTeks, fontWeight: FontWeight.w700, fontSize: 14),
+                              ),
                               child: Text(belum.isEmpty ? 'Lihat anggota' : 'Tagih sekarang'),
                             ),
                           ),

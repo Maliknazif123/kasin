@@ -30,9 +30,9 @@ class PengaturanPage extends ConsumerWidget {
                 const SizedBox(height: 12),
                 SegmentedButton<ThemeMode>(
                   segments: const [
-                    ButtonSegment(value: ThemeMode.system, label: Text('Otomatis'), icon: Icon(Icons.brightness_auto)),
-                    ButtonSegment(value: ThemeMode.light, label: Text('Terang'), icon: Icon(Icons.light_mode)),
-                    ButtonSegment(value: ThemeMode.dark, label: Text('Gelap'), icon: Icon(Icons.dark_mode)),
+                    ButtonSegment(value: ThemeMode.system, label: Text('Otomatis')),
+                    ButtonSegment(value: ThemeMode.light, label: Text('Terang')),
+                    ButtonSegment(value: ThemeMode.dark, label: Text('Gelap')),
                   ],
                   selected: {mode},
                   showSelectedIcon: false,

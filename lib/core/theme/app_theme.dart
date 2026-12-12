@@ -140,8 +140,9 @@ ThemeData buatTema(Brightness kecerahan) {
         minimumSize: ukuranTombol,
         shape: bentukTombol,
         textStyle: hurufTombol,
-        backgroundColor: warnaHitam,
-        foregroundColor: Colors.white,
+        // Di mode gelap tombol utama lime supaya tidak tenggelam di latar hitam.
+        backgroundColor: gelap ? warnaLime : warnaHitam,
+        foregroundColor: gelap ? warnaHitam : Colors.white,
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(

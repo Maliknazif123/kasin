@@ -1,0 +1,5 @@
+tags:
+  # Tes pembuat gambar pratinjau desain. Tidak ikut tes biasa.
+  # Jalankan manual: flutter test --run-skipped test/tangkapan --update-goldens
+  tangkapan:
+    skip: "Hanya untuk membuat gambar pratinjau"
