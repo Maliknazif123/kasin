@@ -6,6 +6,7 @@ import 'package:kasin/core/database/app_database.dart';
 import 'package:kasin/features/anggota/data/anggota_repository.dart';
 import 'package:kasin/features/arisan/data/arisan_repository.dart';
 import 'package:kasin/features/arisan/domain/arisan.dart';
+import 'package:kasin/features/arisan/domain/kocok_live.dart';
 
 AnggotaData orang(int id) => AnggotaData(id: id, nama: 'A$id', warna: 0, urutan: id, sejak: '2026-01', dibuatPada: DateTime(2026));
 UndianData menang(int id, int anggota, int putaran) =>
@@ -52,5 +53,38 @@ void main() {
     await ArisanRepository(db).simpanPemenang(anggotaId: id, putaran: 1, nominal: 1, tanggal: DateTime(2026));
     await AnggotaRepository(db).hapus(id);
     expect(await db.select(db.undian).get(), isEmpty);
+  });
+
+  test('kocok live: JSON bolak-balik dan sudut akhir tepat di irisan pemenang', () {
+    final live = KocokLive(
+      sesi: 3,
+      ronde: 2,
+      status: StatusLive.putar,
+      putaran: 1,
+      nominal: 120000,
+      peserta: const [PesertaRoda(id: 5, nama: 'Nadia', warna: 1, avatar: 'v1:1'), PesertaRoda(id: 9, nama: 'Bima', warna: 2)],
+      dibuat: DateTime.utc(2026, 12, 12, 10),
+      mulai: DateTime.utc(2026, 12, 12, 10, 0, 4),
+      pemenangId: 9,
+      geser: -0.3,
+    );
+    final balik = KocokLive.dariJson(live.keJson())!;
+    expect(balik.pemenang!.nama, 'Bima');
+    expect(balik.peserta.first.avatar, 'v1:1');
+    expect(balik.mulai, live.mulai);
+    expect(balik.aktifPada(DateTime.utc(2026, 12, 12, 10, 5)), isTrue);
+    expect(balik.aktifPada(DateTime.utc(2026, 12, 12, 11)), isFalse);
+    expect(KocokLive.dariJson('rusak'), isNull);
+
+    // Irisan di bawah jarum (atas) setelah roda berhenti harus irisan pemenang.
+    for (final n in [1, 2, 4, 7, 12]) {
+      for (var i = 0; i < n; i++) {
+        for (final geser in [-0.5, 0.0, 0.49]) {
+          final s = sudutAkhir(i, n, geser);
+          final relatif = ((-s) % (2 * pi) + 2 * pi) % (2 * pi);
+          expect((relatif / (2 * pi / n)).floor() % n, i);
+        }
+      }
+    }
   });
 }

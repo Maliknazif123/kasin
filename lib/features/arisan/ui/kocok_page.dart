@@ -1,6 +1,10 @@
 // Kocok arisan ala undian: roda berputar, melambat, lalu berhenti di pemenang.
 // Hasilnya bisa dibagikan ke grup WA sebagai gambar.
+//
+// Kalau grup online aktif, kocokan disiarkan live: anggota yang membuka KASIN
+// melihat roda yang sama berputar di HP masing-masing (TontonKocokPage).
 
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui' as ui;
 
@@ -9,21 +13,182 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/format/rupiah.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/avatar_anggota.dart';
+import '../../gabung/data/gabung_repository.dart';
+import '../../grup_online/data/grup_online_repository.dart';
 import '../../pengaturan/data/pengaturan_repository.dart';
+import '../../tagih/domain/pesan_tagih.dart';
 import '../data/arisan_repository.dart';
 import '../domain/arisan.dart';
+import '../domain/kocok_live.dart';
 
 /// Warna irisan roda, bergantian.
 const _warnaIrisan = [warnaLime, warnaUngu, warnaOranye, warnaLangit, warnaKuning, warnaPink];
 
 /// Sudut (radian) jarum penunjuk: tepat di atas.
 const _sudutJarum = -pi / 2;
+
+PesertaRoda pesertaDari(AnggotaData a) => PesertaRoda(id: a.id, nama: a.nama, warna: a.warna, avatar: a.avatar);
+
+/// Animasi putar roda + konfeti, dipakai layar bendahara dan layar tonton anggota.
+mixin _PutarRoda<T extends ConsumerStatefulWidget> on ConsumerState<T>, TickerProviderStateMixin<T> {
+  late final AnimationController putar = AnimationController(vsync: this, duration: durasiPutar);
+  late final AnimationController konfeti = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600));
+  double _awal = 0;
+  double _akhir = 0;
+  int _irisanTerakhir = -1;
+
+  List<PesertaRoda> get pesertaRoda;
+  double get sapuan => 2 * pi / pesertaRoda.length;
+  double get sudut => _awal + (_akhir - _awal) * Curves.easeOutQuart.transform(putar.value);
+  bool get berputar => putar.isAnimating;
+
+  /// Dipanggil saat roda berhenti.
+  void selesaiPutar();
+
+  void siapkanRoda() {
+    putar
+      ..addListener(() {
+        final i = ((((-sudut) % (2 * pi)) + 2 * pi) % (2 * pi) / sapuan).floor();
+        if (i != _irisanTerakhir) {
+          _irisanTerakhir = i;
+          HapticFeedback.selectionClick();
+        }
+        setState(() {});
+      })
+      ..addStatusListener((s) {
+        if (s != AnimationStatus.completed) return;
+        HapticFeedback.heavyImpact();
+        selesaiPutar();
+        konfeti.forward(from: 0);
+      });
+  }
+
+  void bersihkanRoda() {
+    putar.dispose();
+    konfeti.dispose();
+  }
+
+  /// Putar roda sampai irisan [indeks] berhenti di jarum. [dari] 0..1 untuk
+  /// menyusul putaran yang sudah berjalan (anggota yang telat bergabung).
+  void putarKe(int indeks, double geser, {double dari = 0}) {
+    final kini = sudut % (2 * pi);
+    final tujuan = sudutAkhir(indeks, pesertaRoda.length, geser);
+    final selisih = ((tujuan - kini) % (2 * pi) + 2 * pi) % (2 * pi);
+    konfeti.reset();
+    setState(() {
+      _awal = kini;
+      _akhir = kini + 2 * pi * 6 + selisih;
+    });
+    if (dari >= 1) {
+      putar.value = 1;
+      selesaiPutar();
+      return;
+    }
+    HapticFeedback.mediumImpact();
+    putar.forward(from: dari.clamp(0, 1));
+  }
+
+  Widget lapisanKonfeti() => Positioned.fill(
+    child: IgnorePointer(
+      child: AnimatedBuilder(
+        animation: konfeti,
+        builder: (_, _) => konfeti.isDismissed || konfeti.isCompleted
+            ? const SizedBox.shrink()
+            : CustomPaint(painter: _LukisKonfeti(konfeti.value)),
+      ),
+    ),
+  );
+
+  Widget roda({required PesertaRoda? pemenang, VoidCallback? onTekan, String? labelTengah}) => LayoutBuilder(
+    builder: (context, c) {
+      final tinggi = MediaQuery.sizeOf(context).height;
+      final ukuran = min(c.maxWidth, max(220.0, tinggi * (pemenang == null ? 0.48 : 0.34)));
+      return Center(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeOut,
+          width: ukuran,
+          height: ukuran,
+          child: _Roda(
+            peserta: pesertaRoda,
+            sudut: sudut,
+            progres: putar.value,
+            berputar: berputar,
+            pemenang: pemenang,
+            onTekan: onTekan,
+            labelTengah: labelTengah,
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// Bagikan kartu pemenang (gambar) + teks pengumuman.
+Future<void> _bagikanKartu(GlobalKey kunci, String teks, String nama) async {
+  try {
+    final batas = kunci.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+    final gambar = await batas?.toImage(pixelRatio: 3);
+    final data = await gambar?.toByteData(format: ui.ImageByteFormat.png);
+    await SharePlus.instance.share(
+      ShareParams(
+        text: teks,
+        files: data == null ? null : [XFile.fromData(data.buffer.asUint8List(), mimeType: 'image/png', name: nama)],
+        fileNameOverrides: data == null ? null : [nama],
+      ),
+    );
+  } catch (_) {
+    await SharePlus.instance.share(ShareParams(text: teks));
+  }
+}
+
+Widget _kartuMuncul({required GlobalKey kunci, required Widget kartu}) => TweenAnimationBuilder<double>(
+  tween: Tween(begin: 0.6, end: 1),
+  duration: const Duration(milliseconds: 700),
+  curve: Curves.elasticOut,
+  builder: (_, s, child) => Transform.scale(scale: s, child: child),
+  child: RepaintBoundary(key: kunci, child: kartu),
+);
+
+class _ChipLive extends StatelessWidget {
+  const _ChipLive(this.teks);
+  final String teks;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      decoration: BoxDecoration(
+        color: const Color(0xFFE5484D),
+        borderRadius: BorderRadius.circular(99),
+        border: Border.all(color: warnaHitam, width: 2),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Text(teks, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12)),
+        ],
+      ),
+    ),
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Layar bendahara
+// ---------------------------------------------------------------------------
 
 class KocokPage extends ConsumerStatefulWidget {
   const KocokPage({super.key, required this.peserta, required this.putaran, required this.nominal});
@@ -36,77 +201,101 @@ class KocokPage extends ConsumerStatefulWidget {
   ConsumerState<KocokPage> createState() => _KocokPageState();
 }
 
-class _KocokPageState extends ConsumerState<KocokPage> with TickerProviderStateMixin {
-  late final AnimationController _putar = AnimationController(vsync: this, duration: const Duration(milliseconds: 4600));
-  late final AnimationController _konfeti = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600));
+class _KocokPageState extends ConsumerState<KocokPage> with TickerProviderStateMixin, _PutarRoda<KocokPage> {
   final _kunciKartu = GlobalKey();
-  double _awal = 0;
-  double _akhir = 0;
-  int _irisanTerakhir = -1;
-  AnggotaData? _pemenang;
+  late final List<PesertaRoda> _peserta = [for (final a in widget.peserta) pesertaDari(a)];
+  late final GrupOnlineRepository _online = ref.read(grupOnlineRepositoryProvider);
+  PesertaRoda? _hasil;
+  PesertaRoda? _pemenang;
   bool _menyimpan = false;
   bool _membagikan = false;
+  bool _disimpan = false;
 
-  double get _sapuan => 2 * pi / widget.peserta.length;
-  double get _sudut => _awal + (_akhir - _awal) * Curves.easeOutQuart.transform(_putar.value);
-  bool get _berputar => _putar.isAnimating;
+  /// Siaran live (null kalau grup online tidak aktif).
+  KocokLive? _live;
+  Timer? _hitungMundur;
+  int? _sisaDetik;
+
+  @override
+  List<PesertaRoda> get pesertaRoda => _peserta;
 
   @override
   void initState() {
     super.initState();
-    _putar
-      ..addListener(_saatBerputar)
-      ..addStatusListener((s) {
-        if (s != AnimationStatus.completed) return;
-        HapticFeedback.heavyImpact();
-        setState(() => _pemenang = _hasil);
-        _konfeti.forward(from: 0);
-      });
+    siapkanRoda();
+    _mulaiLive();
   }
 
-  AnggotaData? _hasil;
+  Future<void> _mulaiLive() async {
+    if (await _online.kode() == null) return;
+    final live = KocokLive(
+      sesi: Random().nextInt(1 << 30),
+      ronde: 0,
+      status: StatusLive.tunggu,
+      putaran: widget.putaran,
+      nominal: widget.nominal,
+      peserta: _peserta,
+      dibuat: _online.jamServer(),
+    );
+    try {
+      await _online.siarkanLive(live);
+      if (mounted) setState(() => _live = live);
+    } catch (_) {
+      // Gagal online: kocok tetap jalan di HP ini saja.
+    }
+  }
+
+  void _siarkan(KocokLive live) {
+    _live = live;
+    _online.siarkanLive(live).then((_) {}, onError: (_) {});
+  }
 
   @override
   void dispose() {
-    _putar.dispose();
-    _konfeti.dispose();
+    _hitungMundur?.cancel();
+    final live = _live;
+    if (live != null && !_disimpan) _siarkan(live.salin(status: StatusLive.batal));
+    bersihkanRoda();
     super.dispose();
   }
 
-  /// Irisan yang sedang ada di bawah jarum.
-  int _irisanDiJarum(double sudut) {
-    final n = widget.peserta.length;
-    final relatif = ((-sudut) % (2 * pi) + 2 * pi) % (2 * pi);
-    return (relatif / _sapuan).floor() % n;
-  }
-
-  void _saatBerputar() {
-    final i = _irisanDiJarum(_sudut);
-    if (i != _irisanTerakhir) {
-      _irisanTerakhir = i;
-      HapticFeedback.selectionClick();
-    }
-    setState(() {});
-  }
+  @override
+  void selesaiPutar() => setState(() => _pemenang = _hasil);
 
   void _mulai() {
-    if (_berputar) return;
+    if (berputar || _sisaDetik != null) return;
     final acak = ref.read(acakProvider);
-    final hasil = kocok(widget.peserta, acak);
-    final i = widget.peserta.indexOf(hasil);
-    // Irisan i ada di tengah jarum saat sudut putar = -(i + 0.5) * sapuan.
-    final tujuan = -(i + 0.5) * _sapuan + (acak.nextDouble() - 0.5) * _sapuan * 0.6;
-    final kini = _sudut % (2 * pi);
-    final selisih = ((tujuan - kini) % (2 * pi) + 2 * pi) % (2 * pi);
+    final hasil = kocok(_peserta, acak);
+    final indeks = _peserta.indexOf(hasil);
+    final geser = acak.nextDouble() - 0.5;
     setState(() {
       _hasil = hasil;
       _pemenang = null;
-      _awal = kini;
-      _akhir = kini + 2 * pi * 6 + selisih;
     });
-    _konfeti.reset();
-    HapticFeedback.mediumImpact();
-    _putar.forward(from: 0);
+    final live = _live;
+    if (live == null) {
+      putarKe(indeks, geser);
+      return;
+    }
+    // Live: kasih hitung mundur supaya HP anggota sempat menerima siarannya.
+    final mulai = _online.jamServer().add(jedaMulai);
+    _siarkan(
+      live.salin(status: StatusLive.putar, ronde: live.ronde + 1, mulai: mulai, pemenangId: hasil.id, geser: geser),
+    );
+    void detik() {
+      final sisa = mulai.difference(_online.jamServer());
+      if (sisa <= Duration.zero) {
+        _hitungMundur?.cancel();
+        setState(() => _sisaDetik = null);
+        putarKe(indeks, geser);
+      } else {
+        setState(() => _sisaDetik = (sisa.inMilliseconds / 1000).ceil());
+      }
+    }
+
+    _hitungMundur?.cancel();
+    _hitungMundur = Timer.periodic(const Duration(milliseconds: 100), (_) => detik());
+    detik();
   }
 
   String _pesan(String grup) {
@@ -116,31 +305,23 @@ class _KocokPageState extends ConsumerState<KocokPage> with TickerProviderStateM
       pemenang: p.nama,
       putaran: widget.putaran,
       nominal: widget.nominal,
-      sisa: [for (final a in widget.peserta) if (a.id != p.id) a.nama],
+      sisa: [for (final a in _peserta) if (a.id != p.id) a.nama],
     );
   }
 
   Future<void> _bagikan(String grup) async {
     if (_membagikan) return;
     setState(() => _membagikan = true);
-    final teks = _pesan(grup);
-    try {
-      final batas = _kunciKartu.currentContext?.findRenderObject() as RenderRepaintBoundary?;
-      final gambar = await batas?.toImage(pixelRatio: 3);
-      final data = await gambar?.toByteData(format: ui.ImageByteFormat.png);
-      final nama = 'arisan-putaran-${widget.putaran}.png';
-      await SharePlus.instance.share(
-        ShareParams(
-          text: teks,
-          files: data == null ? null : [XFile.fromData(data.buffer.asUint8List(), mimeType: 'image/png', name: nama)],
-          fileNameOverrides: data == null ? null : [nama],
-        ),
-      );
-    } catch (_) {
-      await SharePlus.instance.share(ShareParams(text: teks));
-    } finally {
-      if (mounted) setState(() => _membagikan = false);
-    }
+    await _bagikanKartu(_kunciKartu, _pesan(grup), 'arisan-putaran-${widget.putaran}.png');
+    if (mounted) setState(() => _membagikan = false);
+  }
+
+  Future<void> _ajakNonton(String grup) async {
+    final pesan =
+        'Kocok arisan *$grup* putaran ${widget.putaran} LIVE sekarang! 🎡\n'
+        'Buka aplikasi KASIN buat nonton rodanya muter bareng-bareng.';
+    final bisa = await launchUrl(tautanWhatsApp(pesan), mode: LaunchMode.externalApplication);
+    if (!bisa) await Clipboard.setData(ClipboardData(text: pesan));
   }
 
   Future<void> _simpan() async {
@@ -149,6 +330,9 @@ class _KocokPageState extends ConsumerState<KocokPage> with TickerProviderStateM
     await ref
         .read(arisanRepositoryProvider)
         .simpanPemenang(anggotaId: p.id, putaran: widget.putaran, nominal: widget.nominal, tanggal: ref.read(jamProvider)());
+    _disimpan = true;
+    final live = _live;
+    if (live != null) _siarkan(live.salin(status: StatusLive.selesai));
     if (!mounted) return;
     Navigator.pop(context, true);
   }
@@ -159,6 +343,7 @@ class _KocokPageState extends ConsumerState<KocokPage> with TickerProviderStateM
     final teks = Theme.of(context).textTheme;
     final pemenang = _pemenang;
     final bawah = MediaQuery.paddingOf(context).bottom;
+    final sibuk = berputar || _sisaDetik != null;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Kocok arisan')),
@@ -167,6 +352,7 @@ class _KocokPageState extends ConsumerState<KocokPage> with TickerProviderStateM
           ListView(
             padding: EdgeInsets.fromLTRB(16, 4, 16, 24 + bawah),
             children: [
+              if (_live != null) ...[const _ChipLive('LIVE · ANGGOTA BISA NONTON'), const SizedBox(height: 8)],
               Text(
                 pemenang == null ? 'Siapa yang beruntung?' : 'Ada pemenangnya!',
                 textAlign: TextAlign.center,
@@ -174,35 +360,14 @@ class _KocokPageState extends ConsumerState<KocokPage> with TickerProviderStateM
               ),
               const SizedBox(height: 4),
               Text(
-                'Putaran ${widget.putaran} · ${widget.peserta.length} peserta · ${rupiah(widget.nominal)}',
+                'Putaran ${widget.putaran} · ${_peserta.length} peserta · ${rupiah(widget.nominal)}',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: context.gaya.redup, fontSize: 13),
               ),
               const SizedBox(height: 16),
-              LayoutBuilder(
-                builder: (context, c) {
-                  final tinggi = MediaQuery.sizeOf(context).height;
-                  final ukuran = min(c.maxWidth, max(220.0, tinggi * (pemenang == null ? 0.48 : 0.34)));
-                  return Center(
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 350),
-                      curve: Curves.easeOut,
-                      width: ukuran,
-                      height: ukuran,
-                      child: _Roda(
-                        peserta: widget.peserta,
-                        sudut: _sudut,
-                        progres: _putar.value,
-                        berputar: _berputar,
-                        pemenang: pemenang,
-                        onTekan: pemenang == null ? _mulai : null,
-                      ),
-                    ),
-                  );
-                },
-              ),
+              roda(pemenang: pemenang, onTekan: pemenang == null ? _mulai : null, labelTengah: _sisaDetik?.toString()),
               const SizedBox(height: 20),
-              if (pemenang == null)
+              if (pemenang == null) ...[
                 FilledButton.icon(
                   style: FilledButton.styleFrom(
                     backgroundColor: warnaHitam,
@@ -210,25 +375,35 @@ class _KocokPageState extends ConsumerState<KocokPage> with TickerProviderStateM
                     minimumSize: const Size.fromHeight(54),
                     textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 17),
                   ),
-                  onPressed: _berputar ? null : _mulai,
+                  onPressed: sibuk ? null : _mulai,
                   icon: const Icon(Icons.casino_outlined),
-                  label: Text(_berputar ? 'Lagi muter...' : 'Putar sekarang!'),
-                )
-              else ...[
-                TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0.6, end: 1),
-                  duration: const Duration(milliseconds: 700),
-                  curve: Curves.elasticOut,
-                  builder: (_, s, child) => Transform.scale(scale: s, child: child),
-                  child: RepaintBoundary(
-                    key: _kunciKartu,
-                    child: KartuPemenang(
-                      grup: grup,
-                      pemenang: pemenang,
-                      putaran: widget.putaran,
-                      nominal: widget.nominal,
-                      sisa: widget.peserta.length - 1,
-                    ),
+                  label: Text(
+                    _sisaDetik != null ? 'Siap-siap... $_sisaDetik' : (berputar ? 'Lagi muter...' : 'Putar sekarang!'),
+                  ),
+                ),
+                if (_live != null && !sibuk) ...[
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: () => _ajakNonton(grup),
+                    icon: const Icon(Icons.campaign_outlined),
+                    label: const Text('Ajak anggota nonton (WA)'),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Anggota yang buka KASIN lihat roda yang sama muter di HP masing-masing.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: context.gaya.redup, fontSize: 12),
+                  ),
+                ],
+              ] else ...[
+                _kartuMuncul(
+                  kunci: _kunciKartu,
+                  kartu: KartuPemenang(
+                    grup: grup,
+                    pemenang: pemenang,
+                    putaran: widget.putaran,
+                    nominal: widget.nominal,
+                    sisa: _peserta.length - 1,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -265,16 +440,183 @@ class _KocokPageState extends ConsumerState<KocokPage> with TickerProviderStateM
               ],
             ],
           ),
-          Positioned.fill(
-            child: IgnorePointer(
-              child: AnimatedBuilder(
-                animation: _konfeti,
-                builder: (_, _) => _konfeti.isDismissed || _konfeti.isCompleted
-                    ? const SizedBox.shrink()
-                    : CustomPaint(painter: _LukisKonfeti(_konfeti.value)),
+          lapisanKonfeti(),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Layar anggota: nonton kocokan live
+// ---------------------------------------------------------------------------
+
+class TontonKocokPage extends ConsumerStatefulWidget {
+  const TontonKocokPage({super.key, required this.kode, required this.live, this.grup = '', this.sayaId});
+
+  final String kode;
+  final KocokLive live;
+  final String grup;
+  final int? sayaId;
+
+  @override
+  ConsumerState<TontonKocokPage> createState() => _TontonKocokPageState();
+}
+
+class _TontonKocokPageState extends ConsumerState<TontonKocokPage>
+    with TickerProviderStateMixin, _PutarRoda<TontonKocokPage> {
+  final _kunciKartu = GlobalKey();
+  late final GabungRepository _repo = ref.read(gabungRepositoryProvider);
+  late KocokLive _live = widget.live;
+  Timer? _tanya;
+  Timer? _hitungMundur;
+  int? _sisaDetik;
+  int _rondeDiputar = -1;
+  PesertaRoda? _pemenang;
+  bool _membagikan = false;
+  late final DateTime _dibuka = DateTime.now();
+
+  @override
+  List<PesertaRoda> get pesertaRoda => _live.peserta;
+
+  @override
+  void initState() {
+    super.initState();
+    siapkanRoda();
+    _terapkan(_live);
+    // Tanya server tiap 1,5 detik, hanya selama layar ini terbuka (maks 15 menit).
+    _tanya = Timer.periodic(const Duration(milliseconds: 1500), (_) => _cek());
+  }
+
+  @override
+  void dispose() {
+    _tanya?.cancel();
+    _hitungMundur?.cancel();
+    bersihkanRoda();
+    super.dispose();
+  }
+
+  Future<void> _cek() async {
+    if (DateTime.now().difference(_dibuka) > const Duration(minutes: 15) ||
+        _live.status == StatusLive.selesai ||
+        _live.status == StatusLive.batal) {
+      _tanya?.cancel();
+      return;
+    }
+    try {
+      final baru = await _repo.ambilLive(widget.kode);
+      if (!mounted || baru == null || baru.sesi != _live.sesi) return;
+      _terapkan(baru);
+    } catch (_) {}
+  }
+
+  @override
+  void selesaiPutar() => setState(() => _pemenang = _live.pemenang);
+
+  void _terapkan(KocokLive live) {
+    setState(() => _live = live);
+    final mulai = live.mulai;
+    if (live.ronde == _rondeDiputar || mulai == null || live.indeksPemenang < 0) return;
+    if (live.status != StatusLive.putar && live.status != StatusLive.selesai) return;
+    _rondeDiputar = live.ronde;
+    setState(() => _pemenang = null);
+    void detik() {
+      final sisa = mulai.difference(_repo.jamServer());
+      if (sisa <= Duration.zero) {
+        _hitungMundur?.cancel();
+        setState(() => _sisaDetik = null);
+        final telat = -sisa.inMilliseconds / durasiPutar.inMilliseconds;
+        putarKe(live.indeksPemenang, live.geser, dari: telat);
+      } else {
+        setState(() => _sisaDetik = (sisa.inMilliseconds / 1000).ceil());
+      }
+    }
+
+    _hitungMundur?.cancel();
+    _hitungMundur = Timer.periodic(const Duration(milliseconds: 100), (_) => detik());
+    detik();
+  }
+
+  String get _keterangan => switch (_live.status) {
+    _ when _sisaDetik != null => 'Roda mulai muter dalam $_sisaDetik...',
+    _ when berputar => 'Muter... siapa ya?',
+    StatusLive.tunggu => 'Nunggu bendahara pencet PUTAR...',
+    StatusLive.batal => 'Kocokan dibatalkan bendahara.',
+    StatusLive.selesai => 'Hasilnya sudah disimpan bendahara.',
+    StatusLive.putar => 'Ini hasilnya! Bendahara bisa kocok ulang atau simpan.',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final teks = Theme.of(context).textTheme;
+    final pemenang = _pemenang;
+    final bawah = MediaQuery.paddingOf(context).bottom;
+    final sayaMenang = pemenang != null && pemenang.id == widget.sayaId;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Nonton kocok arisan')),
+      body: Stack(
+        children: [
+          ListView(
+            padding: EdgeInsets.fromLTRB(16, 4, 16, 24 + bawah),
+            children: [
+              if (_live.status == StatusLive.tunggu || _live.status == StatusLive.putar) ...[
+                const _ChipLive('LIVE'),
+                const SizedBox(height: 8),
+              ],
+              Text(
+                pemenang == null ? 'Siapa yang beruntung?' : (sayaMenang ? 'Kamu menang!' : 'Ada pemenangnya!'),
+                textAlign: TextAlign.center,
+                style: teks.headlineMedium,
               ),
-            ),
+              const SizedBox(height: 4),
+              Text(
+                'Putaran ${_live.putaran} · ${_live.peserta.length} peserta · ${rupiah(_live.nominal)}',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: context.gaya.redup, fontSize: 13),
+              ),
+              const SizedBox(height: 16),
+              roda(pemenang: pemenang, labelTengah: _sisaDetik?.toString() ?? (pemenang == null ? '?' : null)),
+              const SizedBox(height: 16),
+              Text(_keterangan, textAlign: TextAlign.center, style: teks.titleMedium),
+              if (pemenang != null) ...[
+                const SizedBox(height: 16),
+                _kartuMuncul(
+                  kunci: _kunciKartu,
+                  kartu: KartuPemenang(
+                    grup: widget.grup,
+                    pemenang: pemenang,
+                    putaran: _live.putaran,
+                    nominal: _live.nominal,
+                    sisa: _live.peserta.length - 1,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                OutlinedButton.icon(
+                  onPressed: _membagikan
+                      ? null
+                      : () async {
+                          setState(() => _membagikan = true);
+                          await _bagikanKartu(
+                            _kunciKartu,
+                            pesanPemenang(
+                              grup: widget.grup,
+                              pemenang: pemenang.nama,
+                              putaran: _live.putaran,
+                              nominal: _live.nominal,
+                              sisa: [for (final a in _live.peserta) if (a.id != pemenang.id) a.nama],
+                            ),
+                            'arisan-putaran-${_live.putaran}.png',
+                          );
+                          if (mounted) setState(() => _membagikan = false);
+                        },
+                  icon: const Icon(Icons.image_outlined),
+                  label: const Text('Bagikan kartunya'),
+                ),
+              ],
+            ],
           ),
+          lapisanKonfeti(),
         ],
       ),
     );
@@ -290,14 +632,16 @@ class _Roda extends StatelessWidget {
     required this.berputar,
     required this.pemenang,
     required this.onTekan,
+    this.labelTengah,
   });
 
-  final List<AnggotaData> peserta;
+  final List<PesertaRoda> peserta;
   final double sudut;
   final double progres;
   final bool berputar;
-  final AnggotaData? pemenang;
+  final PesertaRoda? pemenang;
   final VoidCallback? onTekan;
+  final String? labelTengah;
 
   @override
   Widget build(BuildContext context) {
@@ -333,7 +677,7 @@ class _Roda extends StatelessWidget {
                   children: [
                     Positioned.fill(
                       child: CustomPaint(
-                        painter: _LukisRoda(n: n, pemenang: pemenang == null ? null : peserta.indexOf(pemenang!)),
+                        painter: _LukisRoda(n: n, pemenang: pemenang == null ? null : peserta.indexWhere((p) => p.id == pemenang!.id)),
                       ),
                     ),
                     for (final (i, a) in peserta.indexed)
@@ -402,7 +746,7 @@ class _Roda extends StatelessWidget {
                       child: Padding(
                         padding: const EdgeInsets.all(8),
                         child: Text(
-                          pemenang == null ? 'PUTAR' : 'YAY!',
+                          labelTengah ?? (pemenang == null ? 'PUTAR' : 'YAY!'),
                           style: const TextStyle(color: warnaLime, fontWeight: FontWeight.w800, fontSize: 18),
                         ),
                       ),
@@ -564,7 +908,7 @@ class KartuPemenang extends StatelessWidget {
   });
 
   final String grup;
-  final AnggotaData pemenang;
+  final PesertaRoda pemenang;
   final int putaran;
   final int nominal;
   final int sisa;

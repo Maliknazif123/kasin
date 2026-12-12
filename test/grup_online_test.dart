@@ -4,6 +4,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:kasin/core/database/app_database.dart';
 import 'package:kasin/core/online/firebase_rest.dart';
 import 'package:kasin/features/anggota/data/anggota_repository.dart';
+import 'package:kasin/features/arisan/domain/kocok_live.dart';
 import 'package:kasin/features/gabung/data/gabung_repository.dart';
 import 'package:kasin/features/gabung/data/grup_saya.dart';
 import 'package:kasin/features/gabung/domain/ringkasan_grup.dart';
@@ -120,6 +121,37 @@ void main() {
       final lokal = await anggotaB.pantauSemua().first;
       return bendahara.unggah(buatRingkasanOnline(grup: grupA, anggota: lokal, semua: const [], sekarang: kini), kini);
     }
+
+    test('kocok arisan live: siaran sampai ke anggota dan tidak hilang saat unggah ulang', () async {
+      final kode = await siapkanGrup();
+      final peserta = [const PesertaRoda(id: 1, nama: 'Raka', warna: 1), const PesertaRoda(id: 2, nama: 'Nadia', warna: 2)];
+      final live = KocokLive(
+        sesi: 7,
+        ronde: 1,
+        status: StatusLive.putar,
+        putaran: 2,
+        nominal: 40000,
+        peserta: peserta,
+        dibuat: kini,
+        mulai: kini.add(jedaMulai),
+        pemenangId: 2,
+        geser: 0.25,
+      );
+      await bendahara.siarkanLive(live);
+      // Ringkasan diunggah ulang (misal ada pembayaran): kolom live harus tetap ada.
+      await bendahara.unggah(
+        buatRingkasanOnline(grup: grupA, anggota: [orang(1, 'Raka')], semua: const [], sekarang: kini),
+        kini,
+      );
+      server.uid = 'hp-raka';
+      final (ringkasan, diterima) = await anggota.ambilGrupDanLive(kode);
+      expect(ringkasan.grup, grupA.nama);
+      expect(diterima!.pemenang!.nama, 'Nadia');
+      expect(diterima.ronde, 1);
+      expect(diterima.geser, 0.25);
+      expect((await anggota.ambilLive(kode))!.sesi, 7);
+      expect(diterima.aktifPada(kini.add(const Duration(minutes: 1))), isTrue);
+    });
 
     test('anggota gabung, kirim bukti bayar, bendahara terima', () async {
       final kode = await siapkanGrup();

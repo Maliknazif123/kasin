@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/online/firebase_rest.dart';
 import '../../anggota/data/anggota_repository.dart';
+import '../../arisan/domain/kocok_live.dart';
 import '../../iuran/domain/periode.dart';
 import '../../pengaturan/data/pengaturan_repository.dart';
 import '../../transaksi/data/transaksi_repository.dart';
@@ -36,15 +37,26 @@ class GrupOnlineRepository {
   Future<String> unggah(Map<String, Object?> ringkasan, DateTime sekarang) async {
     final masuk = await _fb.masuk();
     final kode = await _pengaturan.baca(kunciKode) ?? buatKodeLaporan();
+    // Hanya tiga kolom ini yang ditimpa, supaya kolom "live" (kocok arisan) tidak hilang.
     await _fb.tulis('laporan/$kode', {
       'pemilik': masuk.uid,
       'isi': jsonRingkasan(ringkasan),
       'diperbarui': sekarang,
-    });
+    }, hanya: true);
     await _pengaturan.simpan(kunciKode, kode);
     await _pengaturan.simpan(kunciTerakhir, sekarang.toIso8601String());
     return kode;
   }
+
+  /// Siarkan keadaan kocok arisan live ke HP anggota.
+  Future<void> siarkanLive(KocokLive live) async {
+    final kode = await _pengaturan.baca(kunciKode);
+    if (kode == null) return;
+    await _fb.ubah('laporan/$kode', {'live': live.keJson()});
+  }
+
+  /// Jam server (UTC) untuk menentukan kapan roda mulai berputar.
+  DateTime jamServer() => _fb.jamServer();
 
   /// Tarik akun anggota yang gabung, lalu cocokkan dengan daftar anggota di HP.
   /// Anggota yang mendaftar dengan nama baru otomatis ditambahkan.

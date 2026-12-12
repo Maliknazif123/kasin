@@ -2,6 +2,7 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../arisan/domain/kocok_live.dart';
 import '../../grup_online/domain/pengajuan.dart';
 import '../domain/ringkasan_grup.dart';
 import 'gabung_repository.dart';
@@ -13,6 +14,7 @@ class DataGrupSaya {
     required this.akun,
     required this.pengajuan,
     this.offline = false,
+    this.live,
   });
   final String kode;
   final RingkasanGrup ringkasan;
@@ -21,6 +23,9 @@ class DataGrupSaya {
 
   /// True kalau gagal terhubung dan yang tampil adalah data tersimpan.
   final bool offline;
+
+  /// Siaran kocok arisan live terakhir (bisa sudah selesai/basi).
+  final KocokLive? live;
 
   AnggotaRingkas? get saya => ringkasan.cariAnggota(akun?.anggotaId);
 
@@ -46,10 +51,10 @@ class GrupSaya extends AsyncNotifier<DataGrupSaya?> {
     final kode = await repo.kode();
     if (kode == null) return null;
     try {
-      final ringkasan = await repo.ambilGrup(kode, simpan: true);
+      final (ringkasan, live) = await repo.ambilGrupDanLive(kode);
       final akun = await repo.akunSaya(kode);
       final pengajuan = await repo.pengajuanSaya(kode);
-      return DataGrupSaya(kode: kode, ringkasan: ringkasan, akun: akun, pengajuan: pengajuan);
+      return DataGrupSaya(kode: kode, ringkasan: ringkasan, akun: akun, pengajuan: pengajuan, live: live);
     } catch (e) {
       final cache = await repo.cache();
       if (cache == null) rethrow;
@@ -59,6 +64,26 @@ class GrupSaya extends AsyncNotifier<DataGrupSaya?> {
 
   Future<void> segarkan() async {
     state = await AsyncValue.guard(build);
+  }
+
+  /// Cek siaran live saja (murah: satu kolom). Dipanggil berkala di beranda anggota.
+  Future<void> cekLive() async {
+    final data = state.value;
+    if (data == null || data.offline) return;
+    try {
+      final live = await ref.read(gabungRepositoryProvider).ambilLive(data.kode);
+      final lama = data.live;
+      if (live?.sesi == lama?.sesi && live?.ronde == lama?.ronde && live?.status == lama?.status) return;
+      state = AsyncData(
+        DataGrupSaya(
+          kode: data.kode,
+          ringkasan: data.ringkasan,
+          akun: data.akun,
+          pengajuan: data.pengajuan,
+          live: live,
+        ),
+      );
+    } catch (_) {}
   }
 }
 

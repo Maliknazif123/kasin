@@ -3,6 +3,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/online/firebase_rest.dart';
+import '../../arisan/domain/kocok_live.dart';
 import '../../grup_online/domain/pengajuan.dart';
 import '../../pengaturan/data/pengaturan_repository.dart';
 import '../domain/ringkasan_grup.dart';
@@ -35,6 +36,24 @@ class GabungRepository {
     if (simpan) await _pengaturan.simpan(kunciCache, isi);
     return RingkasanGrup.dariJson(isi);
   }
+
+  /// Ringkasan sekaligus siaran kocok arisan live (kalau ada).
+  Future<(RingkasanGrup, KocokLive?)> ambilGrupDanLive(String kode) async {
+    final d = await _fb.ambil('laporan/$kode', login: false);
+    final isi = d?.data['isi'];
+    if (isi is! String) throw GagalOnline('Grup tidak ditemukan. Cek lagi kodenya atau minta link baru.', kode: 404);
+    await _pengaturan.simpan(kunciCache, isi);
+    return (RingkasanGrup.dariJson(isi), KocokLive.dariJson(d?.data['live']));
+  }
+
+  /// Baca kolom live saja (dipakai polling saat menonton kocokan).
+  Future<KocokLive?> ambilLive(String kode) async {
+    final d = await _fb.ambilKolom('laporan/$kode', ['live'], login: false);
+    return KocokLive.dariJson(d?.data['live']);
+  }
+
+  /// Jam server (UTC), supaya hitung mundur sama dengan HP bendahara.
+  DateTime jamServer() => _fb.jamServer();
 
   Future<AkunAnggota?> akunSaya(String kode) async {
     final masuk = await _fb.masuk();

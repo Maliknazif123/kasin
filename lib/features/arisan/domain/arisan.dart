@@ -28,7 +28,7 @@ List<AnggotaData> belumMenang(List<AnggotaData> anggota, List<UndianData> undian
 }
 
 /// Pilih satu pemenang secara acak. [acak] bisa diganti saat tes.
-AnggotaData kocok(List<AnggotaData> peserta, [Random? acak]) {
+T kocok<T>(List<T> peserta, [Random? acak]) {
   if (peserta.isEmpty) throw StateError('Tidak ada peserta');
   return peserta[(acak ?? Random.secure()).nextInt(peserta.length)];
 }

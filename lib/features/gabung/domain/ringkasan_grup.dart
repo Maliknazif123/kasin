@@ -29,6 +29,21 @@ class TransaksiRingkas {
   final String catatan;
 }
 
+class PemenangArisan {
+  const PemenangArisan({
+    required this.anggotaId,
+    required this.nama,
+    required this.putaran,
+    required this.nominal,
+    required this.tanggal,
+  });
+  final int anggotaId;
+  final String nama;
+  final int putaran;
+  final int nominal;
+  final DateTime tanggal;
+}
+
 class RingkasanGrup {
   const RingkasanGrup({
     required this.grup,
@@ -47,6 +62,7 @@ class RingkasanGrup {
     required this.anggota,
     required this.transaksi,
     required this.diperbarui,
+    this.pemenangArisan = const [],
   });
 
   final String grup;
@@ -67,6 +83,9 @@ class RingkasanGrup {
   final List<AnggotaRingkas> anggota;
   final List<TransaksiRingkas> transaksi;
   final DateTime diperbarui;
+
+  /// Pemenang arisan terbaru dulu.
+  final List<PemenangArisan> pemenangArisan;
 
   String get satuan => periode == 'mingguan' ? 'minggu' : 'bulan';
 
@@ -118,6 +137,16 @@ class RingkasanGrup {
         ),
       ),
       diperbarui: DateTime.tryParse(d['diperbarui'] as String? ?? '')?.toLocal() ?? DateTime(2000),
+      pemenangArisan: daftar(
+        'arisan',
+        (a) => PemenangArisan(
+          anggotaId: a['anggotaId'] as int? ?? 0,
+          nama: a['nama'] as String? ?? '',
+          putaran: a['putaran'] as int? ?? 1,
+          nominal: a['nominal'] as int? ?? 0,
+          tanggal: DateTime.tryParse(a['tanggal'] as String? ?? '') ?? DateTime(2000),
+        ),
+      ),
     );
   }
 }

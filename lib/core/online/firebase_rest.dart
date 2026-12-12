@@ -8,6 +8,7 @@
 // Storage karena keduanya butuh paket berbayar.
 
 import 'dart:convert';
+import 'dart:io' show HttpDate;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
@@ -43,10 +44,27 @@ class FirebaseRest {
 
   String? _token;
   DateTime? _tokenSampai;
+  Duration? _selisihJam;
+
+  /// Perkiraan jam server (UTC), dari header Date jawaban server terakhir.
+  /// Dipakai kocok live supaya roda di semua HP mulai berputar bersamaan.
+  DateTime jamServer() => DateTime.now().toUtc().add(_selisihJam ?? Duration.zero);
+
+  void _catatJam(http.Response r) {
+    final teks = r.headers['date'];
+    if (teks == null) return;
+    try {
+      final sampel = HttpDate.parse(teks).difference(DateTime.now().toUtc());
+      final lama = _selisihJam;
+      // Header Date dibulatkan ke bawah per detik, jadi sampel terbesar paling dekat ke jam asli.
+      _selisihJam = lama == null || (sampel - lama).abs() > const Duration(seconds: 3) || sampel > lama ? sampel : lama;
+    } catch (_) {}
+  }
 
   Future<String?> uidTersimpan() => _pengaturan.baca(kunciUid);
 
   Map<String, dynamic> _json(http.Response r) {
+    _catatJam(r);
     final isi = r.body.isEmpty ? <String, dynamic>{} : jsonDecode(r.body);
     final peta = isi is Map<String, dynamic> ? isi : <String, dynamic>{'hasil': isi};
     if (r.statusCode >= 300) {
@@ -116,9 +134,24 @@ class FirebaseRest {
     return dariFirestore(_json(r));
   });
 
+  /// Baca sebagian kolom satu dokumen saja (hemat kuota). Null kalau tidak ada.
+  Future<Dokumen?> ambilKolom(String jalur, List<String> kolom, {bool login = true}) => _jaga(() async {
+    final uri = Uri.parse('$_akar/$jalur').replace(queryParameters: {'key': firebaseApiKey, 'mask.fieldPaths': kolom});
+    final r = await _http.get(uri, headers: await _kepala(login: login));
+    if (r.statusCode == 404) return null;
+    return dariFirestore(_json(r));
+  });
+
   /// Tulis (buat atau timpa) satu dokumen.
-  Future<void> tulis(String jalur, Map<String, Object?> data) => _jaga(() async {
-    _json(await _http.patch(_uri(jalur), headers: await _kepala(), body: jsonEncode({'fields': keFields(data)})));
+  ///
+  /// [hanya] membatasi kolom yang ditimpa; kolom lain di server tetap.
+  Future<void> tulis(String jalur, Map<String, Object?> data, {bool hanya = false}) => _jaga(() async {
+    final uri = hanya
+        ? Uri.parse('$_akar/$jalur').replace(
+            queryParameters: {'key': firebaseApiKey, 'updateMask.fieldPaths': data.keys.toList()},
+          )
+        : _uri(jalur);
+    _json(await _http.patch(uri, headers: await _kepala(), body: jsonEncode({'fields': keFields(data)})));
   });
 
   /// Ubah sebagian kolom saja.

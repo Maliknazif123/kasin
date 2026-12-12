@@ -50,6 +50,7 @@ Map<String, Object?> buatRingkasanOnline({
   required List<AnggotaData> anggota,
   required List<TransaksiData> semua,
   required DateTime sekarang,
+  List<UndianData> undian = const [],
 }) {
   final jenis = grup.periode;
   final kini = kunciPeriode(sekarang, jenis);
@@ -105,6 +106,17 @@ Map<String, Object?> buatRingkasanOnline({
           'catatan': t.anggotaId != null && t.periode != null
               ? 'Iuran ${namaAnggota[t.anggotaId] ?? ''}'.trim()
               : t.catatan,
+        },
+    ],
+    // Pemenang arisan terbaru, untuk banner pengumuman di HP anggota.
+    'arisan': [
+      for (final u in ([...undian]..sort((a, b) => b.id.compareTo(a.id))).take(5))
+        {
+          'anggotaId': u.anggotaId,
+          'nama': namaAnggota[u.anggotaId] ?? '',
+          'putaran': u.putaran,
+          'nominal': u.nominal,
+          'tanggal': u.tanggal.toIso8601String().substring(0, 10),
         },
     ],
     'diperbarui': sekarang.toUtc().toIso8601String(),

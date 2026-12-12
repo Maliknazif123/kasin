@@ -18,6 +18,8 @@ import 'package:kasin/features/perkenalan/ui/cara_pakai_page.dart';
 import 'package:kasin/core/database/app_database.dart';
 import 'package:kasin/core/providers.dart';
 import 'package:kasin/features/anggota/data/anggota_repository.dart';
+import 'package:kasin/features/arisan/data/arisan_repository.dart';
+import 'package:kasin/features/arisan/domain/kocok_live.dart';
 import 'package:kasin/features/gabung/data/grup_saya.dart';
 import 'package:kasin/features/gabung/domain/ringkasan_grup.dart';
 import 'package:kasin/features/grup_online/data/sinkron_grup.dart';
@@ -87,6 +89,7 @@ void main() {
     bool online = false,
     bool tutorial = false,
     bool tunggu = true,
+    KocokLive? Function(List<AnggotaData>)? live,
     Future<void> Function(WidgetTester)? aksi,
   }) async {
     await tester.runAsync(_muatFont);
@@ -146,6 +149,7 @@ void main() {
               anggota: await AnggotaRepository(db).pantauSemua().first,
               semua: await TransaksiRepository(db).pantauSemua().first,
               sekarang: kini,
+              undian: await ArisanRepository(db).pantauSemua().first,
             ),
           ),
         );
@@ -159,6 +163,7 @@ void main() {
                 ringkasan: ringkasan,
                 akun: AkunAnggota(uid: 'u3', anggotaId: salsa.id, nama: salsa.nama, avatar: salsa.avatar),
                 pengajuan: const [],
+                live: live?.call(anggota),
               ),
             ),
           ),
@@ -318,6 +323,26 @@ void main() {
           await t.pump(const Duration(milliseconds: 900));
         },
       ),
+    );
+    KocokLive siaran(List<AnggotaData> a, StatusLive status) => KocokLive(
+      sesi: 1,
+      ronde: status == StatusLive.tunggu ? 0 : 1,
+      status: status,
+      putaran: 1,
+      nominal: 120000,
+      peserta: [for (final x in a.skip(2).take(4)) PesertaRoda(id: x.id, nama: x.nama, warna: x.warna, avatar: x.avatar)],
+      dibuat: DateTime.now().toUtc(),
+      mulai: DateTime.now().toUtc().subtract(const Duration(seconds: 30)),
+      pemenangId: a[3].id,
+      geser: 0.1,
+    );
+    testWidgets(
+      'tonton-tunggu $akhiran',
+      (t) => potret(t, '16-tonton-tunggu-$akhiran', gelap: gelap, anggotaMode: true, live: (a) => siaran(a, StatusLive.tunggu)),
+    );
+    testWidgets(
+      'tonton-menang $akhiran',
+      (t) => potret(t, '16-tonton-menang-$akhiran', gelap: gelap, anggotaMode: true, live: (a) => siaran(a, StatusLive.putar)),
     );
     testWidgets('anggota-beranda $akhiran', (t) => potret(t, '9-anggota-beranda-$akhiran', gelap: gelap, anggotaMode: true));
     testWidgets(

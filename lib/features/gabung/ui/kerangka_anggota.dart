@@ -1,5 +1,7 @@
 // Aplikasi versi anggota: lihat status iuran, kas dipakai buat apa, dan profil.
 
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../perkenalan/ui/cara_pakai_page.dart';
@@ -13,6 +15,8 @@ import '../../../core/widgets/chip_status.dart';
 import '../../../core/widgets/kartu_tebal.dart';
 import '../../../core/widgets/kosong.dart';
 import '../../../core/widgets/tombol_tema.dart';
+import '../../arisan/domain/kocok_live.dart';
+import '../../arisan/ui/kocok_page.dart';
 import '../../avatar/ui/editor_avatar_page.dart';
 import '../../grup_online/domain/pengajuan.dart';
 import '../data/gabung_repository.dart';
@@ -30,23 +34,51 @@ class KerangkaAnggota extends ConsumerStatefulWidget {
 class _KerangkaAnggotaState extends ConsumerState<KerangkaAnggota> {
   int _halaman = 0;
   late final AppLifecycleListener _siklus;
+  Timer? _cekLive;
+  bool _diDepan = true;
+  final _sesiDibuka = <int>{};
 
   @override
   void initState() {
     super.initState();
-    _siklus = AppLifecycleListener(onResume: () => ref.read(grupSayaProvider.notifier).segarkan());
+    _siklus = AppLifecycleListener(
+      onResume: () {
+        _diDepan = true;
+        ref.read(grupSayaProvider.notifier).segarkan();
+      },
+      onPause: () => _diDepan = false,
+    );
+    // Cek siaran kocok arisan live tiap 20 detik selama beranda terbuka (satu kolom saja, hemat kuota).
+    _cekLive = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (_diDepan && _halaman == 0 && (ModalRoute.of(context)?.isCurrent ?? false)) {
+        ref.read(grupSayaProvider.notifier).cekLive();
+      }
+    });
   }
 
   @override
   void dispose() {
+    _cekLive?.cancel();
     _siklus.dispose();
     super.dispose();
+  }
+
+  /// Buka layar tonton otomatis sekali per sesi kocok yang sedang live.
+  void _bukaLiveOtomatis(DataGrupSaya? data) {
+    final live = data?.live;
+    if (data == null || live == null || _sesiDibuka.contains(live.sesi)) return;
+    if (!liveBisaDitonton(live, ref.read(gabungRepositoryProvider).jamServer())) return;
+    _sesiDibuka.add(live.sesi);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) bukaTontonKocok(context, data);
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(grupSayaProvider);
     final data = async.value;
+    _bukaLiveOtomatis(data);
     Widget isi;
     if (data == null) {
       isi = async.hasError
@@ -80,6 +112,94 @@ class _KerangkaAnggotaState extends ConsumerState<KerangkaAnggota> {
           ),
           NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Saya'),
         ],
+      ),
+    );
+  }
+}
+
+/// Live masih berlangsung (menunggu putar atau sedang/baru saja berputar).
+bool liveBisaDitonton(KocokLive live, DateTime jamServer) =>
+    live.aktifPada(jamServer) && (live.status == StatusLive.tunggu || live.status == StatusLive.putar);
+
+void bukaTontonKocok(BuildContext context, DataGrupSaya data) => Navigator.push(
+  context,
+  MaterialPageRoute<void>(
+    builder: (_) => TontonKocokPage(kode: data.kode, live: data.live!, grup: data.ringkasan.grup, sayaId: data.saya?.id),
+  ),
+);
+
+/// Banner di beranda anggota: kocok arisan live, atau pemenang arisan terbaru.
+class _BannerArisan extends ConsumerWidget {
+  const _BannerArisan({required this.data});
+  final DataGrupSaya data;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final live = data.live;
+    if (live != null && liveBisaDitonton(live, ref.read(gabungRepositoryProvider).jamServer())) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 16),
+        child: KartuTebal(
+          warna: warnaOranye,
+          onTap: () => bukaTontonKocok(context, data),
+          child: const Row(
+            children: [
+              Icon(Icons.casino, color: warnaHitam, size: 34),
+              SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Kocok arisan LIVE!',
+                      style: TextStyle(color: warnaHitam, fontFamily: fontJudul, fontWeight: FontWeight.w700, fontSize: 18),
+                    ),
+                    Text('Bendahara lagi siap kocok. Tonton bareng sekarang.', style: TextStyle(color: warnaHitam)),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, color: warnaHitam),
+            ],
+          ),
+        ),
+      );
+    }
+    final daftar = data.ringkasan.pemenangArisan;
+    if (daftar.isEmpty) return const SizedBox.shrink();
+    final p = daftar.first;
+    final kini = ref.read(jamProvider)();
+    if (kini.difference(p.tanggal).inDays > 14) return const SizedBox.shrink();
+    final sayaMenang = p.anggotaId == data.saya?.id;
+    final orang = data.ringkasan.cariAnggota(p.anggotaId);
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: KartuTebal(
+        warna: warnaLime,
+        child: Row(
+          children: [
+            if (orang != null)
+              AvatarAnggota(nama: orang.nama, warna: Color(orang.warna), avatar: orang.avatar, ukuran: 46)
+            else
+              const Icon(Icons.celebration, color: warnaHitam, size: 34),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    sayaMenang ? 'Kamu menang arisan!' : '${p.nama} menang arisan!',
+                    style: const TextStyle(color: warnaHitam, fontFamily: fontJudul, fontWeight: FontWeight.w700, fontSize: 18),
+                  ),
+                  Text(
+                    'Putaran ${p.putaran} · ${rupiah(p.nominal)} · ${tanggalPendek(p.tanggal)}',
+                    style: const TextStyle(color: warnaHitam),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.celebration, color: warnaHitam),
+          ],
+        ),
       ),
     );
   }
@@ -179,6 +299,7 @@ class _BerandaAnggota extends StatelessWidget {
           const SizedBox(height: 10),
           const ChipStatus('OFFLINE · DATA TERAKHIR', latar: warnaKuning, warnaTeks: warnaHitam),
         ],
+        _BannerArisan(data: data),
         const SizedBox(height: 16),
         KartuTebal(
           warna: warna,
