@@ -1,5 +1,7 @@
 // Menu laporan, ekspor, dan backup di halaman Lainnya.
 
+import 'dart:convert';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,6 +15,7 @@ import '../../../core/widgets/kartu_tebal.dart';
 import '../../anggota/data/anggota_repository.dart';
 import '../../laporan/data/laporan_pdf.dart';
 import '../../laporan/domain/laporan.dart';
+import '../../laporan/domain/laporan_csv.dart';
 import '../../pengaturan/data/pengaturan_repository.dart';
 import '../../transaksi/data/transaksi_repository.dart';
 import '../data/cadangan_repository.dart';
@@ -85,6 +88,39 @@ class MenuData extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _csv(BuildContext context, WidgetRef ref) async {
+    final bulan = await _pilihBulan(context, ref.read(jamProvider)());
+    if (bulan == null || !context.mounted) return;
+    try {
+      final grup = ref.read(grupProvider).value!;
+      final semua = await ref.read(transaksiRepositoryProvider).pantauSemua().first;
+      final anggota = await ref.read(anggotaRepositoryProvider).pantauSemua().first;
+      final laporan = buatLaporan(
+        bulan: bulan,
+        jenis: grup.periode,
+        anggota: anggota,
+        semua: semua,
+        saldoAwal: grup.saldoAwal,
+      );
+      final isi = buatCsvBulanan(
+        laporan: laporan,
+        namaGrup: grup.nama,
+        jenis: grup.periode,
+        namaAnggota: {for (final a in anggota) a.id: a.nama},
+      );
+      final nama = namaFileCsv(bulan);
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile.fromData(utf8.encode(isi), mimeType: 'text/csv', name: nama)],
+          fileNameOverrides: [nama],
+          text: 'Rekap kas ${grup.nama} ${namaBulan(bulan)}',
+        ),
+      );
+    } catch (e) {
+      if (context.mounted) _pesan(context, 'Gagal membuat CSV: $e');
+    }
   }
 
   Future<void> _excel(BuildContext context, WidgetRef ref) async {
@@ -163,6 +199,8 @@ class MenuData extends ConsumerWidget {
       child: Column(
         children: [
           baris(Icons.picture_as_pdf_outlined, 'Laporan PDF untuk anggota', 'Kirim ke grup WA biar transparan', () => _laporanPdf(context, ref)),
+          const Divider(indent: 16, endIndent: 16),
+          baris(Icons.grid_on_outlined, 'Rekap bulanan (CSV)', 'Satu bulan, bisa dibuka di Excel atau Sheets', () => _csv(context, ref)),
           const Divider(indent: 16, endIndent: 16),
           baris(Icons.table_view_outlined, 'Ekspor ke Excel', 'Buat lapor ke wali kelas atau pengurus', () => _excel(context, ref)),
           const Divider(indent: 16, endIndent: 16),

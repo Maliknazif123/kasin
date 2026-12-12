@@ -1,8 +1,43 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KASIN · aplikasi kas grup</title>
-<style>body{margin:0;background:#F5F3EC;color:#111;font-family:Inter,system-ui,sans-serif;display:grid;place-items:center;min-height:100vh}
-.k{max-width:420px;margin:16px;background:#C6F432;border:2.5px solid #111;border-radius:22px;box-shadow:6px 6px 0 #111;padding:24px}
-h1{margin:0 0 8px;font-size:34px}a{color:#111;font-weight:700}</style></head>
-<body><div class="k"><h1>KASIN</h1><p>Aplikasi Android untuk bendahara kas grup: tandai iuran, tagih lewat WhatsApp, arisan, laporan PDF, dan link laporan online untuk anggota.</p>
-<p><a href="https://github.com/Maliknazif123/kasin">Lihat kode di GitHub →</a></p></div></body></html>
+<title>KASIN · aplikasi kas grup tanpa drama</title>
+<meta name="description" content="KASIN: aplikasi Android gratis untuk kas kelas, arisan, dan komunitas. Tandai iuran, tagih lewat WhatsApp, anggota bisa cek sendiri.">
+<style>
+:root{--lime:#C6F432;--ungu:#C9B8FF;--oranye:#FF8A3D;--hitam:#111;--krem:#F5F3EC}
+*{box-sizing:border-box}body{margin:0;background:var(--krem);color:var(--hitam);font-family:Inter,system-ui,sans-serif;line-height:1.5}
+main{max-width:980px;margin:0 auto;padding:24px 16px 48px}
+.kartu{background:#fff;border:2.5px solid var(--hitam);border-radius:22px;box-shadow:6px 6px 0 var(--hitam);padding:22px}
+.hero{background:var(--lime);display:grid;gap:20px;grid-template-columns:1.2fr .8fr;align-items:center}
+h1{font-size:44px;line-height:1.05;margin:6px 0 10px}h2{margin:0 0 12px}
+.chip{display:inline-block;border:2px solid var(--hitam);border-radius:99px;padding:2px 12px;font-weight:700;font-size:13px;background:#fff}
+.tombol{display:inline-block;margin:6px 8px 0 0;padding:12px 18px;border:2.5px solid var(--hitam);border-radius:14px;font-weight:700;text-decoration:none;color:var(--hitam);background:#fff;box-shadow:3px 3px 0 var(--hitam)}
+.tombol.utama{background:var(--hitam);color:#fff}
+video{width:100%;max-width:300px;border:2.5px solid var(--hitam);border-radius:22px;display:block;margin:0 auto;background:#000}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin:24px 0}
+.grid .kartu:nth-child(3n+1){background:var(--ungu)}.grid .kartu:nth-child(3n+2){background:#FFE07A}.grid .kartu:nth-child(3n){background:#BFE9FF}
+img{max-width:100%;border-radius:16px;border:2.5px solid var(--hitam)}
+footer{text-align:center;font-size:14px;margin-top:28px}a{color:var(--hitam)}
+@media(max-width:720px){.hero{grid-template-columns:1fr}h1{font-size:36px}}
+</style></head>
+<body><main>
+<section class="kartu hero">
+  <div>
+    <span class="chip">Gratis · Android</span>
+    <h1>Kas grup tanpa drama.</h1>
+    <p>KASIN bantu bendahara kelas, arisan, dan komunitas nyatat iuran dan pengeluaran. Anggota gabung lewat link WhatsApp, kirim bukti bayar, dan bisa lihat sendiri uang kasnya dipakai buat apa.</p>
+    <a class="tombol utama" href="https://github.com/Maliknazif123/kasin/releases/download/tes/kasin-tes.apk">Download APK (versi tes)</a>
+    <a class="tombol" href="https://github.com/Maliknazif123/kasin">Kode di GitHub</a>
+  </div>
+  <video src="video/kasin-cara-pakai.mp4" poster="video/sampul.jpg" controls playsinline preload="none"></video>
+</section>
+<div class="grid">
+  <div class="kartu"><h2>Tandai lunas</h2>Sekali ketuk per anggota, tagih yang belum lewat WhatsApp.</div>
+  <div class="kartu"><h2>Gabung lewat link</h2>Anggota pilih namanya sendiri dan rakit avatar Gen Z.</div>
+  <div class="kartu"><h2>"Aku sudah bayar"</h2>Anggota kirim foto bukti, bendahara tinggal tekan Terima.</div>
+  <div class="kartu"><h2>Transparan</h2>Semua bisa lihat saldo dan pengeluaran kas.</div>
+  <div class="kartu"><h2>Rekap & ekspor</h2>Kas Wrapped, laporan PDF, Excel, dan CSV bulanan.</div>
+  <div class="kartu"><h2>Arisan</h2>Kocok pemenang dengan giliran otomatis.</div>
+</div>
+<img src="gambar/layar.jpg" alt="Tampilan aplikasi KASIN: beranda anggota, kas, profil, avatar, grup online, konfirmasi bayar">
+<footer><a href="privasi/">Kebijakan privasi</a> · dibuat dengan Flutter</footer>
+</main></body></html>

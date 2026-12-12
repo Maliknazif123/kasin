@@ -49,8 +49,23 @@ pakai `flutter build apk --release`.
 1. Daftar akun developer di play.google.com/console (biaya sekali bayar USD 25).
 2. Akun pribadi baru wajib *closed testing* dulu: minimal 12 penguji selama 14 hari
    sebelum boleh rilis produksi. Mulai cari penguji dari Desember supaya Januari bisa rilis.
-3. Siapkan: ikon 512x512 (`assets/ikon/ikon.png`), gambar fitur 1024x500,
-   minimal 2 screenshot, deskripsi singkat & lengkap, dan link kebijakan privasi.
-4. Isi formulir Data safety: aplikasi ini menyimpan data di HP saja.
-   Kalau nanti fitur laporan online (Firebase) aktif, sebutkan data nama anggota dan
-   transaksi dikirim ke server untuk dibagikan lewat link.
+3. Siapkan bahan toko (sudah ada di repo):
+   - Ikon 512x512: `assets/ikon/ikon.png`
+   - Gambar fitur 1024x500: `docs/gambar/fitur-play.png`
+   - Screenshot: jalankan `flutter test --run-skipped test/tangkapan --update-goldens`,
+     hasilnya di `test/tangkapan/gambar/` (pakai yang `-terang`, minimal 2, maksimal 8)
+   - Video promo: upload `docs/video/kasin-cara-pakai.mp4` ke YouTube, lalu tempel link-nya
+   - Kebijakan privasi: https://maliknazif123.github.io/kasin/privasi/
+4. Formulir Data safety (grup online aktif):
+   - Dikumpulkan: nama (nama panggilan anggota), foto (bukti transfer, opsional),
+     info keuangan lain (catatan iuran dan pengeluaran grup).
+   - Tujuan: fungsi aplikasi. Tidak dibagikan ke pihak ketiga. Data dienkripsi saat dikirim (HTTPS).
+   - Pengguna bisa minta data dihapus: matikan grup online atau keluar dari grup.
+5. Rating konten: isi kuesioner, aplikasi tanpa iklan, tanpa konten dewasa.
+6. Target audiens: pilih 13 tahun ke atas (dipakai pelajar SMP/SMA untuk kas kelas).
+
+## 6. APK tes otomatis
+
+Setiap push ke `main`, GitHub Actions membuat APK dan menaruhnya di
+https://github.com/Maliknazif123/kasin/releases/tag/tes . Cocok dibagikan ke penguji
+sebelum masuk Play Store. APK ini memakai kunci debug, jadi bukan untuk Google Play.

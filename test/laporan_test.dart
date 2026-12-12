@@ -7,6 +7,7 @@ import 'package:kasin/core/database/app_database.dart';
 import 'package:kasin/features/iuran/domain/periode.dart';
 import 'package:kasin/features/laporan/data/laporan_pdf.dart';
 import 'package:kasin/features/laporan/domain/laporan.dart';
+import 'package:kasin/features/laporan/domain/laporan_csv.dart';
 
 void main() {
   setUpAll(() => initializeDateFormatting('id_ID'));
@@ -30,6 +31,30 @@ void main() {
       '2026-12-28',
     ]);
     expect(periodeDalamBulan(DateTime(2026, 12), JenisPeriode.bulanan), ['2026-12']);
+  });
+
+  test('CSV rekap bulanan', () {
+    final l = buatLaporan(
+      bulan: DateTime(2026, 12),
+      jenis: JenisPeriode.mingguan,
+      anggota: anggota,
+      semua: [...semua, t(4, JenisTransaksi.pengeluaran, 5000, DateTime(2026, 12, 10), c: 'Lem; selotip "besar"')],
+      saldoAwal: 100000,
+    );
+    final csv = buatCsvBulanan(laporan: l, namaGrup: 'Kas XII', jenis: JenisPeriode.mingguan, namaAnggota: {1: 'Nadia'});
+    expect(csv.startsWith('﻿'), isTrue);
+    final baris = csv.substring(1).split('\r\n');
+    expect(baris[0], 'Rekap kas;Kas XII');
+    expect(baris[2], 'Saldo awal bulan;120000');
+    expect(baris[5], 'Saldo akhir;100000');
+    expect(baris[7], 'Tanggal;Jenis;Keterangan;Anggota;Periode iuran;Masuk;Keluar;Saldo');
+    expect(baris[8], startsWith('2026-12-08;Pemasukan;Iuran Nadia;Nadia;'));
+    expect(baris[8], endsWith(';20000;;140000'));
+    expect(baris[10], '2026-12-10;Pengeluaran;"Lem; selotip ""besar""";;;;5000;100000');
+    expect(baris[12], startsWith('Anggota;'));
+    expect(baris[13], startsWith('Nadia;Lunas;Belum'));
+    expect(baris[14], startsWith('Raka;-;Belum'));
+    expect(namaFileCsv(DateTime(2026, 12)), 'rekap-kas-2026-12.csv');
   });
 
   test('laporan Desember', () {

@@ -6,6 +6,13 @@ dan bagikan rekap bulanan ala "Wrapped". Semua data tersimpan di HP
 (tanpa login). Server hanya dipakai kalau bendahara menyalakan grup online, supaya
 anggota bisa gabung dari HP mereka sendiri. Tersedia mode terang dan gelap.
 
+**Download APK (versi tes):** https://github.com/Maliknazif123/kasin/releases/download/tes/kasin-tes.apk
+**Video cara pakai:** [docs/video/kasin-cara-pakai.mp4](docs/video/kasin-cara-pakai.mp4) ·
+**Halaman web:** https://maliknazif123.github.io/kasin/ ·
+**Kebijakan privasi:** https://maliknazif123.github.io/kasin/privasi/
+
+![Tampilan KASIN](docs/gambar/layar.jpg)
+
 ## Fitur
 
 - **Beranda**: total kas, progres target (misalnya study tour), jumlah yang belum
@@ -18,6 +25,7 @@ anggota bisa gabung dari HP mereka sendiri. Tersedia mode terang dan gelap.
   tidak ikut dikocok lagi), umumkan pemenang lewat WhatsApp.
 - **Laporan PDF** bulanan untuk dibagikan ke anggota atau wali kelas.
 - **Ekspor Excel** (sheet Transaksi, Iuran, Ringkasan).
+- **Rekap bulanan CSV**: satu bulan (transaksi + saldo berjalan + status iuran), bisa dibuka di Excel, Google Sheets, atau WPS.
 - **Grup online**: bendahara kirim link/kode undangan ke WhatsApp. Anggota install
   KASIN, gabung sendiri (pilih namanya atau daftar baru), lalu bisa lihat status iuran,
   saldo, dan uang kas dipakai buat apa. Data tersinkron otomatis.

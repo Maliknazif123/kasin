@@ -61,7 +61,7 @@ jobs:
           git tag -f tes
           git push -f origin tes
           gh release delete tes --yes || true
-          gh release create tes kasin-tes.apk \
+          gh release create tes kasin-tes.apk docs/video/kasin-cara-pakai.mp4 \
             --prerelease \
             --title "KASIN versi tes #${{ github.run_number }}" \
             --notes "APK tes otomatis dari commit ${GITHUB_SHA::7}. Unduh kasin-tes.apk di HP Android, lalu buka untuk memasang (izinkan 'instal dari sumber tidak dikenal')."
