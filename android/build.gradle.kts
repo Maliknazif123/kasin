@@ -22,3 +22,9 @@ subprojects {
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }
+
+// Lint "vital" bawaan plugin (misalnya image_picker) bisa crash saat build rilis
+// di GitHub Actions. Lint tetap bisa dijalankan manual, jadi dimatikan di build.
+subprojects {
+    tasks.matching { it.name.startsWith("lintVital") }.configureEach { enabled = false }
+}
