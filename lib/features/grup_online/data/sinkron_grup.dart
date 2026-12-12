@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers.dart';
 import '../../anggota/data/anggota_repository.dart';
 import '../../arisan/data/arisan_repository.dart';
+import '../../arisan/domain/jadwal.dart';
 import '../../iuran/domain/periode.dart';
 import '../../pengaturan/data/pengaturan_repository.dart';
 import '../../transaksi/data/transaksi_repository.dart';
@@ -43,6 +44,7 @@ class SinkronGrup extends Notifier<StatusSinkron> {
     ref.listen(anggotaProvider, jadwalkan);
     ref.listen(grupProvider, jadwalkan);
     ref.listen(undianProvider, jadwalkan);
+    ref.listen(jadwalKocokProvider, jadwalkan);
     ref.onDispose(() => _tunda?.cancel());
     return const StatusSinkron();
   }
@@ -66,6 +68,7 @@ class SinkronGrup extends Notifier<StatusSinkron> {
       semua: await ref.read(transaksiRepositoryProvider).pantauSemua().first,
       sekarang: sekarang,
       undian: await ref.read(arisanRepositoryProvider).pantauSemua().first,
+      jadwalKocok: int.tryParse(await ref.read(pengaturanRepositoryProvider).baca(kunciJadwalKocok) ?? ''),
     );
     return ref.read(grupOnlineRepositoryProvider).unggah(ringkasan, sekarang);
   }

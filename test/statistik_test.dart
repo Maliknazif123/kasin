@@ -4,7 +4,7 @@ import 'package:kasin/features/beranda/domain/statistik.dart';
 import 'package:kasin/features/iuran/domain/periode.dart';
 
 AnggotaData orang(int id, {String sejak = '2000-01-03'}) =>
-    AnggotaData(id: id, nama: 'A$id', warna: 0, urutan: id, sejak: sejak, dibuatPada: DateTime(2026));
+    AnggotaData(id: id, nama: 'A$id', warna: 0, urutan: id, sejak: sejak, dibuatPada: DateTime(2026), bagian: 2);
 
 var _id = 0;
 TransaksiData iuran(int anggota, String periode) => TransaksiData(

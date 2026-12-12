@@ -29,6 +29,6 @@ class ArisanRepository {
   Future<void> pulihkan(UndianData u) => _db.into(_db.undian).insert(u);
 }
 
-final arisanRepositoryProvider = Provider((ref) => ArisanRepository(ref.watch(databaseProvider)));
+final arisanRepositoryProvider = Provider((ref) => ArisanRepository(ref.watch(dbAktifProvider)));
 
 final undianProvider = StreamProvider<List<UndianData>>((ref) => ref.watch(arisanRepositoryProvider).pantauSemua());

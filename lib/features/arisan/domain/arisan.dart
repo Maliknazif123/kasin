@@ -4,16 +4,54 @@ import 'dart:math';
 
 import '../../../core/database/app_database.dart';
 
+/// Satu nomor arisan di roda. Biasanya satu anggota; nomor setengah dipakai
+/// patungan dua anggota. Anggota dobel punya dua nomor.
+class NomorArisan {
+  const NomorArisan(this.anggota);
+  final List<AnggotaData> anggota;
+
+  String get nama => anggota.map((a) => a.nama).join(' & ');
+}
+
+/// Banyak nomor dari bagian anggota (satuan setengah, lihat tabel Anggota).
+int _nomorPenuh(AnggotaData a) => a.bagian >= 2 ? a.bagian ~/ 2 : 0;
+bool _setengah(AnggotaData a) => a.bagian == 1;
+
+/// Jumlah nomor dalam satu putaran (dua anggota setengah = satu nomor).
+int jumlahNomor(List<AnggotaData> anggota) =>
+    anggota.fold(0, (n, a) => n + _nomorPenuh(a)) + (anggota.where(_setengah).length + 1) ~/ 2;
+
+/// Nomor yang belum keluar di [putaran], urut sesuai daftar anggota.
+List<NomorArisan> nomorBelumMenang(List<AnggotaData> anggota, List<UndianData> undian, int putaran) {
+  final menang = <int, int>{};
+  for (final u in undian) {
+    if (u.putaran == putaran) menang[u.anggotaId] = (menang[u.anggotaId] ?? 0) + 1;
+  }
+  final hasil = <NomorArisan>[];
+  for (final a in anggota) {
+    for (var i = (menang[a.id] ?? 0); i < _nomorPenuh(a); i++) {
+      hasil.add(NomorArisan([a]));
+    }
+  }
+  final setengah = [for (final a in anggota) if (_setengah(a) && (menang[a.id] ?? 0) == 0) a];
+  for (var i = 0; i < setengah.length; i += 2) {
+    hasil.add(NomorArisan(setengah.sublist(i, min(i + 2, setengah.length))));
+  }
+  return hasil;
+}
+
 /// Putaran yang sedang berjalan.
 ///
-/// Kalau semua anggota sudah menang di putaran terakhir, putaran baru dimulai.
+/// Kalau semua nomor sudah keluar di putaran terakhir, putaran baru dimulai.
 int putaranAktif(List<UndianData> undian, List<AnggotaData> anggota) {
   if (undian.isEmpty) return 1;
   final terakhir = undian.map((u) => u.putaran).reduce(max);
-  final menang = {for (final u in undian) if (u.putaran == terakhir) u.anggotaId};
-  final selesai = anggota.isNotEmpty && anggota.every((a) => menang.contains(a.id));
+  final selesai = anggota.isNotEmpty && nomorBelumMenang(anggota, undian, terakhir).isEmpty;
   return selesai ? terakhir + 1 : terakhir;
 }
+
+/// Iuran/setoran satu anggota sesuai jumlah nomornya.
+int iuranAnggota(int iuran, int bagian) => iuran * bagian ~/ 2;
 
 /// Pemenang di [putaran], urut dari yang pertama menang.
 List<UndianData> pemenangPutaran(List<UndianData> undian, int putaran) =>
@@ -33,8 +71,8 @@ T kocok<T>(List<T> peserta, [Random? acak]) {
   return peserta[(acak ?? Random.secure()).nextInt(peserta.length)];
 }
 
-/// Uang arisan yang diterima pemenang: iuran x jumlah anggota.
-int nominalArisan(int iuran, int jumlahAnggota) => iuran * jumlahAnggota;
+/// Uang arisan yang diterima satu nomor: setoran x jumlah nomor.
+int nominalArisan(int iuran, int jumlahNomor) => iuran * jumlahNomor;
 
 /// Pesan pengumuman pemenang untuk grup WhatsApp.
 String pesanPemenang({

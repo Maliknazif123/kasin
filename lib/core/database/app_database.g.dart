@@ -103,6 +103,16 @@ class $AnggotaTable extends Anggota with TableInfo<$AnggotaTable, AnggotaData> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _bagianMeta = const VerificationMeta('bagian');
+  @override
+  late final GeneratedColumn<int> bagian = GeneratedColumn<int>(
+    'bagian',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(2),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -114,6 +124,7 @@ class $AnggotaTable extends Anggota with TableInfo<$AnggotaTable, AnggotaData> {
     avatar,
     akun,
     nomorWa,
+    bagian,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -184,6 +195,12 @@ class $AnggotaTable extends Anggota with TableInfo<$AnggotaTable, AnggotaData> {
         nomorWa.isAcceptableOrUnknown(data['nomor_wa']!, _nomorWaMeta),
       );
     }
+    if (data.containsKey('bagian')) {
+      context.handle(
+        _bagianMeta,
+        bagian.isAcceptableOrUnknown(data['bagian']!, _bagianMeta),
+      );
+    }
     return context;
   }
 
@@ -229,6 +246,10 @@ class $AnggotaTable extends Anggota with TableInfo<$AnggotaTable, AnggotaData> {
         DriftSqlType.string,
         data['${effectivePrefix}nomor_wa'],
       ),
+      bagian: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}bagian'],
+      )!,
     );
   }
 
@@ -259,6 +280,10 @@ class AnggotaData extends DataClass implements Insertable<AnggotaData> {
 
   /// Nomor WhatsApp anggota (opsional), supaya tagihan langsung ke chat dia.
   final String? nomorWa;
+
+  /// Ikut arisan berapa nomor, dalam satuan setengah: 1 = setengah (patungan
+  /// berdua), 2 = satu nomor (biasa), 4 = dobel. Iurannya ikut dikali.
+  final int bagian;
   const AnggotaData({
     required this.id,
     required this.nama,
@@ -269,6 +294,7 @@ class AnggotaData extends DataClass implements Insertable<AnggotaData> {
     this.avatar,
     this.akun,
     this.nomorWa,
+    required this.bagian,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -288,6 +314,7 @@ class AnggotaData extends DataClass implements Insertable<AnggotaData> {
     if (!nullToAbsent || nomorWa != null) {
       map['nomor_wa'] = Variable<String>(nomorWa);
     }
+    map['bagian'] = Variable<int>(bagian);
     return map;
   }
 
@@ -306,6 +333,7 @@ class AnggotaData extends DataClass implements Insertable<AnggotaData> {
       nomorWa: nomorWa == null && nullToAbsent
           ? const Value.absent()
           : Value(nomorWa),
+      bagian: Value(bagian),
     );
   }
 
@@ -324,6 +352,7 @@ class AnggotaData extends DataClass implements Insertable<AnggotaData> {
       avatar: serializer.fromJson<String?>(json['avatar']),
       akun: serializer.fromJson<String?>(json['akun']),
       nomorWa: serializer.fromJson<String?>(json['nomorWa']),
+      bagian: serializer.fromJson<int>(json['bagian']),
     );
   }
   @override
@@ -339,6 +368,7 @@ class AnggotaData extends DataClass implements Insertable<AnggotaData> {
       'avatar': serializer.toJson<String?>(avatar),
       'akun': serializer.toJson<String?>(akun),
       'nomorWa': serializer.toJson<String?>(nomorWa),
+      'bagian': serializer.toJson<int>(bagian),
     };
   }
 
@@ -352,6 +382,7 @@ class AnggotaData extends DataClass implements Insertable<AnggotaData> {
     Value<String?> avatar = const Value.absent(),
     Value<String?> akun = const Value.absent(),
     Value<String?> nomorWa = const Value.absent(),
+    int? bagian,
   }) => AnggotaData(
     id: id ?? this.id,
     nama: nama ?? this.nama,
@@ -362,6 +393,7 @@ class AnggotaData extends DataClass implements Insertable<AnggotaData> {
     avatar: avatar.present ? avatar.value : this.avatar,
     akun: akun.present ? akun.value : this.akun,
     nomorWa: nomorWa.present ? nomorWa.value : this.nomorWa,
+    bagian: bagian ?? this.bagian,
   );
   AnggotaData copyWithCompanion(AnggotaCompanion data) {
     return AnggotaData(
@@ -376,6 +408,7 @@ class AnggotaData extends DataClass implements Insertable<AnggotaData> {
       avatar: data.avatar.present ? data.avatar.value : this.avatar,
       akun: data.akun.present ? data.akun.value : this.akun,
       nomorWa: data.nomorWa.present ? data.nomorWa.value : this.nomorWa,
+      bagian: data.bagian.present ? data.bagian.value : this.bagian,
     );
   }
 
@@ -390,7 +423,8 @@ class AnggotaData extends DataClass implements Insertable<AnggotaData> {
           ..write('dibuatPada: $dibuatPada, ')
           ..write('avatar: $avatar, ')
           ..write('akun: $akun, ')
-          ..write('nomorWa: $nomorWa')
+          ..write('nomorWa: $nomorWa, ')
+          ..write('bagian: $bagian')
           ..write(')'))
         .toString();
   }
@@ -406,6 +440,7 @@ class AnggotaData extends DataClass implements Insertable<AnggotaData> {
     avatar,
     akun,
     nomorWa,
+    bagian,
   );
   @override
   bool operator ==(Object other) =>
@@ -419,7 +454,8 @@ class AnggotaData extends DataClass implements Insertable<AnggotaData> {
           other.dibuatPada == this.dibuatPada &&
           other.avatar == this.avatar &&
           other.akun == this.akun &&
-          other.nomorWa == this.nomorWa);
+          other.nomorWa == this.nomorWa &&
+          other.bagian == this.bagian);
 }
 
 class AnggotaCompanion extends UpdateCompanion<AnggotaData> {
@@ -432,6 +468,7 @@ class AnggotaCompanion extends UpdateCompanion<AnggotaData> {
   final Value<String?> avatar;
   final Value<String?> akun;
   final Value<String?> nomorWa;
+  final Value<int> bagian;
   const AnggotaCompanion({
     this.id = const Value.absent(),
     this.nama = const Value.absent(),
@@ -442,6 +479,7 @@ class AnggotaCompanion extends UpdateCompanion<AnggotaData> {
     this.avatar = const Value.absent(),
     this.akun = const Value.absent(),
     this.nomorWa = const Value.absent(),
+    this.bagian = const Value.absent(),
   });
   AnggotaCompanion.insert({
     this.id = const Value.absent(),
@@ -453,6 +491,7 @@ class AnggotaCompanion extends UpdateCompanion<AnggotaData> {
     this.avatar = const Value.absent(),
     this.akun = const Value.absent(),
     this.nomorWa = const Value.absent(),
+    this.bagian = const Value.absent(),
   }) : nama = Value(nama),
        warna = Value(warna),
        sejak = Value(sejak);
@@ -466,6 +505,7 @@ class AnggotaCompanion extends UpdateCompanion<AnggotaData> {
     Expression<String>? avatar,
     Expression<String>? akun,
     Expression<String>? nomorWa,
+    Expression<int>? bagian,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -477,6 +517,7 @@ class AnggotaCompanion extends UpdateCompanion<AnggotaData> {
       if (avatar != null) 'avatar': avatar,
       if (akun != null) 'akun': akun,
       if (nomorWa != null) 'nomor_wa': nomorWa,
+      if (bagian != null) 'bagian': bagian,
     });
   }
 
@@ -490,6 +531,7 @@ class AnggotaCompanion extends UpdateCompanion<AnggotaData> {
     Value<String?>? avatar,
     Value<String?>? akun,
     Value<String?>? nomorWa,
+    Value<int>? bagian,
   }) {
     return AnggotaCompanion(
       id: id ?? this.id,
@@ -501,6 +543,7 @@ class AnggotaCompanion extends UpdateCompanion<AnggotaData> {
       avatar: avatar ?? this.avatar,
       akun: akun ?? this.akun,
       nomorWa: nomorWa ?? this.nomorWa,
+      bagian: bagian ?? this.bagian,
     );
   }
 
@@ -534,6 +577,9 @@ class AnggotaCompanion extends UpdateCompanion<AnggotaData> {
     if (nomorWa.present) {
       map['nomor_wa'] = Variable<String>(nomorWa.value);
     }
+    if (bagian.present) {
+      map['bagian'] = Variable<int>(bagian.value);
+    }
     return map;
   }
 
@@ -548,7 +594,8 @@ class AnggotaCompanion extends UpdateCompanion<AnggotaData> {
           ..write('dibuatPada: $dibuatPada, ')
           ..write('avatar: $avatar, ')
           ..write('akun: $akun, ')
-          ..write('nomorWa: $nomorWa')
+          ..write('nomorWa: $nomorWa, ')
+          ..write('bagian: $bagian')
           ..write(')'))
         .toString();
   }
@@ -1685,6 +1732,7 @@ typedef $$AnggotaTableCreateCompanionBuilder = AnggotaCompanion Function({
   Value<String?> avatar,
   Value<String?> akun,
   Value<String?> nomorWa,
+  Value<int> bagian,
 });
 typedef $$AnggotaTableUpdateCompanionBuilder = AnggotaCompanion Function({
   Value<int> id,
@@ -1696,6 +1744,7 @@ typedef $$AnggotaTableUpdateCompanionBuilder = AnggotaCompanion Function({
   Value<String?> avatar,
   Value<String?> akun,
   Value<String?> nomorWa,
+  Value<int> bagian,
 });
 
 final class $$AnggotaTableReferences
@@ -1791,6 +1840,11 @@ class $$AnggotaTableFilterComposer
 
   ColumnFilters<String> get nomorWa => $composableBuilder(
     column: $table.nomorWa,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get bagian => $composableBuilder(
+    column: $table.bagian,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1898,6 +1952,11 @@ class $$AnggotaTableOrderingComposer
     column: $table.nomorWa,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get bagian => $composableBuilder(
+    column: $table.bagian,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AnggotaTableAnnotationComposer
@@ -1937,6 +1996,9 @@ class $$AnggotaTableAnnotationComposer
 
   GeneratedColumn<String> get nomorWa =>
       $composableBuilder(column: $table.nomorWa, builder: (column) => column);
+
+  GeneratedColumn<int> get bagian =>
+      $composableBuilder(column: $table.bagian, builder: (column) => column);
 
   Expression<T> transaksiRefs<T extends Object>(
     Expression<T> Function($$TransaksiTableAnnotationComposer a) f,
@@ -2026,6 +2088,7 @@ class $$AnggotaTableTableManager
                 Value<String?> avatar = const Value.absent(),
                 Value<String?> akun = const Value.absent(),
                 Value<String?> nomorWa = const Value.absent(),
+                Value<int> bagian = const Value.absent(),
               }) => AnggotaCompanion(
                 id: id,
                 nama: nama,
@@ -2036,6 +2099,7 @@ class $$AnggotaTableTableManager
                 avatar: avatar,
                 akun: akun,
                 nomorWa: nomorWa,
+                bagian: bagian,
               ),
           createCompanionCallback:
               ({
@@ -2048,6 +2112,7 @@ class $$AnggotaTableTableManager
                 Value<String?> avatar = const Value.absent(),
                 Value<String?> akun = const Value.absent(),
                 Value<String?> nomorWa = const Value.absent(),
+                Value<int> bagian = const Value.absent(),
               }) => AnggotaCompanion.insert(
                 id: id,
                 nama: nama,
@@ -2058,6 +2123,7 @@ class $$AnggotaTableTableManager
                 avatar: avatar,
                 akun: akun,
                 nomorWa: nomorWa,
+                bagian: bagian,
               ),
           withReferenceMapper: (p0) => p0
               .map(

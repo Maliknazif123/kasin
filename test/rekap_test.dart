@@ -18,8 +18,8 @@ void main() {
   const masuk = JenisTransaksi.pemasukan;
   const keluar = JenisTransaksi.pengeluaran;
   final anggota = [
-    AnggotaData(id: 1, nama: 'Nadia', warna: 0, urutan: 0, sejak: '2026-11', dibuatPada: DateTime(2026)),
-    AnggotaData(id: 2, nama: 'Raka', warna: 0, urutan: 1, sejak: '2026-11', dibuatPada: DateTime(2026)),
+    AnggotaData(id: 1, nama: 'Nadia', warna: 0, urutan: 0, sejak: '2026-11', dibuatPada: DateTime(2026), bagian: 2),
+    AnggotaData(id: 2, nama: 'Raka', warna: 0, urutan: 1, sejak: '2026-11', dibuatPada: DateTime(2026), bagian: 2),
   ];
   final data = [
     t(1, masuk, 20000, DateTime(2026, 11, 3), anggota: 1),

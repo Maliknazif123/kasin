@@ -33,7 +33,9 @@ class KirimBayarSheet extends ConsumerStatefulWidget {
 class _KirimBayarSheetState extends ConsumerState<KirimBayarSheet> {
   late final _pilihan = widget.data.periodeBisaDiajukan;
   late int? _periode = _pilihan.isEmpty ? null : _pilihan.last;
-  late final _nominal = TextEditingController(text: angka(widget.data.ringkasan.iuran));
+  late final _nominal = TextEditingController(
+    text: angka(widget.data.ringkasan.iuran * (widget.data.saya?.bagian ?? 2) ~/ 2),
+  );
   final _catatan = TextEditingController();
   List<int>? _foto;
   bool _sibuk = false;

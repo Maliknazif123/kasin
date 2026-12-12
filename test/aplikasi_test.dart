@@ -1,6 +1,6 @@
 // Tes alur utama: buka aplikasi dengan data contoh, tandai lunas, ganti tema.
 
-import 'package:drift/drift.dart' show DatabaseConnection;
+import 'package:drift/drift.dart' show DatabaseConnection, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,12 +13,17 @@ import 'package:kasin/features/perkenalan/ui/mulai_page.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   setUpAll(() => initializeDateFormatting('id_ID'));
   final kini = DateTime(2026, 12, 12, 13, 30);
 
   Future<AppDatabase> buka(WidgetTester tester, {bool contoh = true, bool tutorial = false}) async {
-    final db = AppDatabase.untukTes(DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true));
+    AppDatabase dbBaru() => AppDatabase.untukTes(DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true));
+    final db = dbBaru();
     addTearDown(db.close);
+    // Grup kedua (arisan): satu database memori yang tetap selama tes.
+    final dbArisan = dbBaru();
+    addTearDown(dbArisan.close);
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.75;
     addTearDown(tester.view.reset);
@@ -28,7 +33,11 @@ void main() {
       if (!tutorial) await db.into(db.pengaturan).insert(PengaturanCompanion.insert(kunci: kunciTutorial, nilai: '1'));
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [databaseProvider.overrideWithValue(db), jamProvider.overrideWithValue(() => kini)],
+          overrides: [
+            databaseProvider.overrideWithValue(db),
+            jamProvider.overrideWithValue(() => kini),
+            bukaDatabaseProvider.overrideWithValue((_) => _TanpaTutup(dbArisan)),
+          ],
           child: const KasinApp(),
         ),
       );
@@ -132,6 +141,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('2/6 DAPAT'), findsOneWidget);
     await ketukLaluTunggu(tester, find.text('Kocok pemenang'));
+    // Data contoh: 3 anggota belum setor minggu ini, jadi muncul konfirmasi.
+    expect(find.text('Masih ada yang belum setor'), findsOneWidget);
+    await ketukLaluTunggu(tester, find.text('Tetap kocok'));
     expect(find.text('Siapa yang beruntung?'), findsOneWidget);
     await tester.tap(find.text('Putar sekarang!'));
     for (var i = 0; i < 60 && find.text('Selamat!').evaluate().isEmpty; i++) {
@@ -142,4 +154,58 @@ void main() {
     await ketukLaluTunggu(tester, find.text('Simpan'));
     expect(find.text('3/6 DAPAT'), findsOneWidget);
   });
+
+  testWidgets('pindah ke grup arisan, isi contoh, lalu kembali ke grup kas', (tester) async {
+    await buka(tester);
+    // Daftar grup dibaca dari database (di luar jam palsu), jadi tunggu dengan runAsync.
+    Future<void> bukaSheet(Finder f) async {
+      await tester.tap(f);
+      for (var i = 0; i < 30 && find.text('Grup kamu').evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      }
+      for (var i = 0; i < 30 && find.byType(CircularProgressIndicator).evaluate().isNotEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await tester.pumpAndSettle();
+    }
+
+    await bukaSheet(find.text('Kas XII IPA 2'));
+    expect(find.text('Grup kamu'), findsOneWidget);
+    expect(find.text('Tambah grup lagi'), findsOneWidget);
+    await ketukLaluTunggu(tester, find.text('Bikin grup arisan'));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.pumpAndSettle();
+    expect(find.text('Arisan tanpa ribet.'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Coba dulu pakai data contoh'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Coba dulu pakai data contoh'));
+    for (var i = 0; i < 40 && find.text('Halo, bendahara').evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('Arisan Keluarga Besar'), findsOneWidget);
+    await ketukLaluTunggu(tester, find.text('Arisan').last);
+    // 7 anggota: 1 dobel + 4 biasa + 2 patungan = 7 nomor, 2 sudah keluar.
+    expect(find.text('2/7 DAPAT'), findsOneWidget);
+    expect(find.text('Jadwal kocok: tiap tanggal 5'), findsOneWidget);
+    expect(find.text('Setoran Desember 2026: 5/7 lunas'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Mbak Rina & Dodi'), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Mbak Rina & Dodi'), findsOneWidget);
+
+    await tester.tap(find.text('Beranda'));
+    await tester.pumpAndSettle();
+    await bukaSheet(find.text('Arisan Keluarga Besar'));
+    await ketukLaluTunggu(tester, find.text('Kas XII IPA 2'));
+    expect(find.text('Kas XII IPA 2'), findsOneWidget);
+    expect(find.text('Rekap'), findsOneWidget);
+  });
+}
+
+/// Database grup arisan dipakai ulang saat pindah grup; jangan ditutup provider.
+class _TanpaTutup extends AppDatabase {
+  _TanpaTutup(AppDatabase asli) : super.untukTes(DatabaseConnection(asli.executor, closeStreamsSynchronously: true));
+  @override
+  Future<void> close() async {}
 }

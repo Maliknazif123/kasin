@@ -7,7 +7,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:drift/drift.dart' show DatabaseConnection;
+import 'package:drift/drift.dart' show DatabaseConnection, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -77,6 +77,7 @@ final _aman = Platform.environment['AMAN'] == '1';
 final _miring = Platform.environment['MIRING'] == '1';
 
 void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   setUpAll(() => initializeDateFormatting('id_ID'));
   final kini = DateTime(2026, 12, 12, 13, 30);
 
@@ -89,6 +90,7 @@ void main() {
     bool online = false,
     bool tutorial = false,
     bool tunggu = true,
+    bool arisan = false,
     KocokLive? Function(List<AnggotaData>)? live,
     Future<void> Function(WidgetTester)? aksi,
   }) async {
@@ -114,7 +116,18 @@ void main() {
       if (!kosong) await isiDataContoh(db, kini);
       if (gelap) await db.into(db.pengaturan).insert(PengaturanCompanion.insert(kunci: 'tema', nilai: 'dark'));
       if (!tutorial) await db.into(db.pengaturan).insert(PengaturanCompanion.insert(kunci: kunciTutorial, nilai: '1'));
-      final overrides = [databaseProvider.overrideWithValue(db), jamProvider.overrideWithValue(() => kini), acakProvider.overrideWithValue(Random(7))];
+      final dbArisan = AppDatabase.untukTes(DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true));
+      addTearDown(dbArisan.close);
+      if (arisan) {
+        await isiContohArisan(dbArisan, kini);
+        await db.into(db.pengaturan).insert(PengaturanCompanion.insert(kunci: kunciSlotAktif, nilai: slotArisan));
+      }
+      final overrides = [
+        databaseProvider.overrideWithValue(db),
+        jamProvider.overrideWithValue(() => kini),
+        acakProvider.overrideWithValue(Random(7)),
+        bukaDatabaseProvider.overrideWithValue((_) => _TanpaTutup(dbArisan)),
+      ];
       final anggota = await AnggotaRepository(db).pantauSemua().first;
       Pengajuan aju(String id, int i, String catatan) => Pengajuan(
         id: id,
@@ -263,6 +276,10 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.text('Kocok pemenang'));
       await t.pumpAndSettle();
+      if (find.text('Tetap kocok').evaluate().isNotEmpty) {
+        await t.tap(find.text('Tetap kocok'));
+        await t.pumpAndSettle();
+      }
     }
 
     // VIDEO=1: rekam frame animasi kocok (25 fps) untuk video cara pakai.
@@ -344,6 +361,34 @@ void main() {
       'tonton-menang $akhiran',
       (t) => potret(t, '16-tonton-menang-$akhiran', gelap: gelap, anggotaMode: true, live: (a) => siaran(a, StatusLive.putar)),
     );
+    testWidgets('arisan-grup $akhiran', (t) => potret(t, '17-arisan-grup-$akhiran', gelap: gelap, arisan: true, aksi: keMenu('Arisan')));
+    testWidgets(
+      'arisan-beranda $akhiran',
+      (t) => potret(t, '17-arisan-beranda-$akhiran', gelap: gelap, arisan: true),
+    );
+    testWidgets(
+      'arisan-anggota $akhiran',
+      (t) => potret(t, '17-arisan-anggota-$akhiran', gelap: gelap, arisan: true, aksi: keMenu('Anggota')),
+    );
+    testWidgets(
+      'pilih-grup $akhiran',
+      (t) => potret(
+        t,
+        '18-pilih-grup-$akhiran',
+        gelap: gelap,
+        aksi: (t) async {
+          await t.tap(find.text('Kas XII IPA 2'));
+          for (var i = 0; i < 30 && find.text('Grup kamu').evaluate().isEmpty; i++) {
+            await t.pump(const Duration(milliseconds: 50));
+            await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+          }
+          for (var i = 0; i < 30 && find.byType(CircularProgressIndicator).evaluate().isNotEmpty; i++) {
+            await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+            await t.pump(const Duration(milliseconds: 50));
+          }
+        },
+      ),
+    );
     testWidgets('anggota-beranda $akhiran', (t) => potret(t, '9-anggota-beranda-$akhiran', gelap: gelap, anggotaMode: true));
     testWidgets(
       'anggota-kas $akhiran',
@@ -409,4 +454,10 @@ void main() {
       ),
     );
   }
+}
+
+class _TanpaTutup extends AppDatabase {
+  _TanpaTutup(AppDatabase asli) : super.untukTes(DatabaseConnection(asli.executor, closeStreamsSynchronously: true));
+  @override
+  Future<void> close() async {}
 }

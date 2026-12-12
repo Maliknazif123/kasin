@@ -10,7 +10,10 @@ import '../../../core/widgets/chip_status.dart';
 import '../../../core/widgets/kartu_tebal.dart';
 import '../../anggota/data/anggota_repository.dart';
 import '../../arisan/data/arisan_repository.dart';
+import '../../arisan/domain/arisan.dart';
+import '../../arisan/domain/jadwal.dart';
 import '../../gabung/ui/gabung_page.dart';
+import '../../grup/ui/pilih_grup.dart';
 import '../../iuran/domain/periode.dart';
 import '../../pengaturan/data/pengaturan_repository.dart';
 import '../../pengaturan/ui/form_grup.dart';
@@ -26,7 +29,8 @@ class MulaiPage extends ConsumerStatefulWidget {
 
 class _MulaiPageState extends ConsumerState<MulaiPage> {
   final _form = GlobalKey<FormState>();
-  final _isian = IsianGrup();
+  late final bool _arisan = ref.read(grupArisanProvider);
+  late final _isian = IsianGrup(null, _arisan);
   final _nama = TextEditingController();
   bool _menyimpan = false;
 
@@ -35,7 +39,7 @@ class _MulaiPageState extends ConsumerState<MulaiPage> {
     super.initState();
     // Pertama kali buka aplikasi: tampilkan tutorial singkat dulu.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      final sudah = await ref.read(pengaturanRepositoryProvider).baca(kunciTutorial);
+      final sudah = await ref.read(pengaturanIndukProvider).baca(kunciTutorial);
       if (sudah == null && mounted) await bukaCaraPakai(context);
     });
   }
@@ -62,7 +66,9 @@ class _MulaiPageState extends ConsumerState<MulaiPage> {
 
   Future<void> _contoh() async {
     setState(() => _menyimpan = true);
-    await isiDataContoh(ref.read(databaseProvider), ref.read(jamProvider)());
+    final db = ref.read(dbAktifProvider);
+    final kini = ref.read(jamProvider)();
+    await (_arisan ? isiContohArisan(db, kini) : isiDataContoh(db, kini));
   }
 
   @override
@@ -75,14 +81,34 @@ class _MulaiPageState extends ConsumerState<MulaiPage> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
             children: [
-              const Align(
-                alignment: Alignment.centerLeft,
-                child: ChipStatus('KASIN', latar: warnaLime, warnaTeks: warnaHitam),
+              Row(
+                children: [
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: ChipStatus(
+                        _arisan ? 'KASIN · ARISAN' : 'KASIN',
+                        latar: _arisan ? warnaUngu : warnaLime,
+                        warnaTeks: warnaHitam,
+                      ),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => bukaPilihGrup(context),
+                    icon: const Icon(Icons.swap_horiz),
+                    label: const Text('Grup lain'),
+                  ),
+                ],
               ),
               const SizedBox(height: 10),
-              Text('Kas grup tanpa drama.', style: teks.displaySmall),
+              Text(_arisan ? 'Arisan tanpa ribet.' : 'Kas grup tanpa drama.', style: teks.displaySmall),
               const SizedBox(height: 6),
-              Text('Isi sebentar, langsung bisa nagih.', style: TextStyle(color: context.gaya.redup, fontSize: 16)),
+              Text(
+                _arisan
+                    ? 'Catat setoran, kocok live bareng keluarga.'
+                    : 'Isi sebentar, langsung bisa nagih.',
+                style: TextStyle(color: context.gaya.redup, fontSize: 16),
+              ),
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton.icon(
@@ -97,7 +123,7 @@ class _MulaiPageState extends ConsumerState<MulaiPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    FormGrup(isian: _isian),
+                    FormGrup(isian: _isian, arisan: _arisan),
                     const SizedBox(height: 12),
                     TextField(
                       controller: _nama,
@@ -227,5 +253,62 @@ Future<void> isiDataContoh(AppDatabase db, DateTime sekarang) async {
       target: 4000000,
       saldoAwal: 1800000,
     ),
+  );
+}
+
+/// Contoh grup arisan keluarga: setoran bulanan, ada yang dobel dan patungan.
+Future<void> isiContohArisan(AppDatabase db, DateTime sekarang) async {
+  final anggotaRepo = AnggotaRepository(db);
+  final transaksiRepo = TransaksiRepository(db);
+  const jenis = JenisPeriode.bulanan;
+  const setoran = 500000;
+  final kini = kunciPeriode(sekarang, jenis);
+  final mulai = geserPeriode(kini, jenis, -2);
+  // (nama, bagian, avatar): Om Hadi dobel, Mbak Rina & Dodi patungan.
+  const data = [
+    ('Bu Sri', 2, 'v1:1.6.5.0.6.1.0.0.0.2'),
+    ('Om Hadi', 4, 'v1:3.5.6.4.0.2.0.0.2.1'),
+    ('Tante Lia', 2, 'v1:0.4.4.3.2.4.3.1.5.0'),
+    ('Mas Bayu', 2, 'v1:2.1.0.1.1.0.1.2.1.1'),
+    ('Mbak Rina', 1, null),
+    ('Dodi', 1, null),
+    ('Pakde Joko', 2, null),
+  ];
+  final anggota = <AnggotaData>[];
+  for (final (n, bagian, avatar) in data) {
+    final id = await anggotaRepo.tambah(n, sejak: mulai, avatar: avatar);
+    await anggotaRepo.ubahBagian(id, bagian);
+    anggota.add(await (db.select(db.anggota)..where((a) => a.id.equals(id))).getSingle());
+  }
+  for (var w = 2; w >= 0; w--) {
+    final k = geserPeriode(kini, jenis, -w);
+    for (final (i, a) in anggota.indexed) {
+      if (w == 0 && (i == 3 || i == 6)) continue; // dua orang belum setor bulan ini
+      final hari = awalPeriode(k).add(Duration(days: i % 5));
+      await transaksiRepo.bayarIuran(
+        anggota: a,
+        kunci: k,
+        jenis: jenis,
+        nominal: iuranAnggota(setoran, a.bagian),
+        sekarang: hari.isAfter(sekarang) ? sekarang : hari,
+      );
+    }
+  }
+  final nomor = jumlahNomor(anggota);
+  final arisan = ArisanRepository(db);
+  // Dua bulan lalu Bu Sri dapat, bulan lalu Om Hadi (nomor pertamanya).
+  for (final (i, w) in [(0, 2), (1, 1)]) {
+    final tanggal = awalPeriode(geserPeriode(kini, jenis, -w)).add(const Duration(days: 4));
+    await arisan.simpanPemenang(anggotaId: anggota[i].id, putaran: 1, nominal: setoran * nomor, tanggal: tanggal);
+    await transaksiRepo.tambah(
+      jenis: JenisTransaksi.pengeluaran,
+      nominal: setoran * nomor,
+      catatan: 'Arisan putaran 1: ${anggota[i].nama}',
+      tanggal: tanggal,
+    );
+  }
+  await PengaturanRepository(db).simpan(kunciJadwalKocok, '5');
+  await PengaturanRepository(db).simpanGrup(
+    const InfoGrup(nama: 'Arisan Keluarga Besar', iuran: setoran, periode: jenis),
   );
 }

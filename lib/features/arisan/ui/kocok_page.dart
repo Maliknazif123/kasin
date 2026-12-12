@@ -15,7 +15,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../core/database/app_database.dart';
 import '../../../core/format/rupiah.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
@@ -34,7 +33,17 @@ const _warnaIrisan = [warnaLime, warnaUngu, warnaOranye, warnaLangit, warnaKunin
 /// Sudut (radian) jarum penunjuk: tepat di atas.
 const _sudutJarum = -pi / 2;
 
-PesertaRoda pesertaDari(AnggotaData a) => PesertaRoda(id: a.id, nama: a.nama, warna: a.warna, avatar: a.avatar);
+/// Ubah daftar nomor arisan jadi irisan roda (id = urutan).
+List<PesertaRoda> pesertaDari(List<NomorArisan> nomor) => [
+  for (final (i, n) in nomor.indexed)
+    PesertaRoda(
+      id: i,
+      nama: n.nama,
+      warna: n.anggota.first.warna,
+      avatar: n.anggota.first.avatar,
+      anggota: [for (final a in n.anggota) a.id],
+    ),
+];
 
 /// Animasi putar roda + konfeti, dipakai layar bendahara dan layar tonton anggota.
 mixin _PutarRoda<T extends ConsumerStatefulWidget> on ConsumerState<T>, TickerProviderStateMixin<T> {
@@ -193,7 +202,7 @@ class _ChipLive extends StatelessWidget {
 class KocokPage extends ConsumerStatefulWidget {
   const KocokPage({super.key, required this.peserta, required this.putaran, required this.nominal});
 
-  final List<AnggotaData> peserta;
+  final List<NomorArisan> peserta;
   final int putaran;
   final int nominal;
 
@@ -203,7 +212,7 @@ class KocokPage extends ConsumerStatefulWidget {
 
 class _KocokPageState extends ConsumerState<KocokPage> with TickerProviderStateMixin, _PutarRoda<KocokPage> {
   final _kunciKartu = GlobalKey();
-  late final List<PesertaRoda> _peserta = [for (final a in widget.peserta) pesertaDari(a)];
+  late final List<PesertaRoda> _peserta = pesertaDari(widget.peserta);
   late final GrupOnlineRepository _online = ref.read(grupOnlineRepositoryProvider);
   PesertaRoda? _hasil;
   PesertaRoda? _pemenang;
@@ -327,9 +336,17 @@ class _KocokPageState extends ConsumerState<KocokPage> with TickerProviderStateM
   Future<void> _simpan() async {
     final p = _pemenang!;
     setState(() => _menyimpan = true);
-    await ref
-        .read(arisanRepositoryProvider)
-        .simpanPemenang(anggotaId: p.id, putaran: widget.putaran, nominal: widget.nominal, tanggal: ref.read(jamProvider)());
+    // Nomor patungan: uangnya dibagi rata ke pemilik nomor.
+    for (final id in p.anggota) {
+      await ref
+          .read(arisanRepositoryProvider)
+          .simpanPemenang(
+            anggotaId: id,
+            putaran: widget.putaran,
+            nominal: widget.nominal ~/ p.anggota.length,
+            tanggal: ref.read(jamProvider)(),
+          );
+    }
     _disimpan = true;
     final live = _live;
     if (live != null) _siarkan(live.salin(status: StatusLive.selesai));
@@ -551,7 +568,7 @@ class _TontonKocokPageState extends ConsumerState<TontonKocokPage>
     final teks = Theme.of(context).textTheme;
     final pemenang = _pemenang;
     final bawah = MediaQuery.paddingOf(context).bottom;
-    final sayaMenang = pemenang != null && pemenang.id == widget.sayaId;
+    final sayaMenang = pemenang != null && pemenang.anggota.contains(widget.sayaId);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Nonton kocok arisan')),

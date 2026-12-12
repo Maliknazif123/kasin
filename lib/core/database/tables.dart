@@ -31,6 +31,10 @@ class Anggota extends Table {
 
   /// Nomor WhatsApp anggota (opsional), supaya tagihan langsung ke chat dia.
   TextColumn get nomorWa => text().nullable()();
+
+  /// Ikut arisan berapa nomor, dalam satuan setengah: 1 = setengah (patungan
+  /// berdua), 2 = satu nomor (biasa), 4 = dobel. Iurannya ikut dikali.
+  IntColumn get bagian => integer().withDefault(const Constant(2))();
 }
 
 /// Satu catatan uang masuk atau keluar dari kas.

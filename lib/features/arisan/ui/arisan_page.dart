@@ -15,6 +15,11 @@ import '../../anggota/data/anggota_repository.dart';
 import '../../pengaturan/data/pengaturan_repository.dart';
 import '../data/arisan_repository.dart';
 import '../domain/arisan.dart';
+import '../domain/jadwal.dart';
+import '../../beranda/domain/statistik.dart';
+import '../../iuran/domain/periode.dart';
+import '../../transaksi/data/transaksi_repository.dart';
+import '../../../core/providers.dart';
 import 'kocok_page.dart';
 
 class ArisanPage extends ConsumerWidget {
@@ -27,11 +32,41 @@ class ArisanPage extends ConsumerWidget {
     final undian = ref.watch(undianProvider).value ?? const [];
     final teks = Theme.of(context).textTheme;
     if (grup == null) return const SizedBox.shrink();
+    final transaksi = ref.watch(transaksiProvider).value ?? const [];
+    final jadwal = ref.watch(jadwalKocokProvider).value;
+    final kini = ref.watch(jamProvider)();
     final putaran = putaranAktif(undian, anggota);
     final menang = pemenangPutaran(undian, putaran);
-    final sisa = belumMenang(anggota, undian, putaran);
-    final nominal = nominalArisan(grup.iuran, anggota.length);
+    final sisa = nomorBelumMenang(anggota, undian, putaran);
+    final jumlah = jumlahNomor(anggota);
+    final nominal = nominalArisan(grup.iuran, jumlah);
     final namaAnggota = {for (final a in anggota) a.id: a};
+    final kunci = kunciPeriode(kini, grup.periode);
+    final belumSetor = belumBayar(anggota, transaksi, kunci);
+    final wajibSetor = anggota.where((a) => a.sejak.compareTo(kunci) <= 0).length;
+
+    Future<void> kocokSekarang() async {
+      if (belumSetor.isNotEmpty) {
+        final lanjut = await showDialog<bool>(
+          context: context,
+          builder: (c) => AlertDialog(
+            title: const Text('Masih ada yang belum setor'),
+            content: Text(
+              '${belumSetor.map((a) => a.nama).join(', ')} belum setor ${labelPeriode(kunci, grup.periode)}. Tetap kocok sekarang?',
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Nanti dulu')),
+              FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Tetap kocok')),
+            ],
+          ),
+        );
+        if (lanjut != true || !context.mounted) return;
+      }
+      await Navigator.push(
+        context,
+        MaterialPageRoute<bool>(builder: (_) => KocokPage(peserta: sisa, putaran: putaran, nominal: nominal)),
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(title: const Text('Arisan')),
@@ -51,7 +86,7 @@ class ArisanPage extends ConsumerWidget {
                         style: const TextStyle(color: warnaHitam, fontWeight: FontWeight.w600),
                       ),
                     ),
-                    ChipStatus('${menang.length}/${anggota.length} DAPAT', latar: warnaHitam, warnaTeks: warnaLime),
+                    ChipStatus('${jumlah - sisa.length}/$jumlah DAPAT', latar: warnaHitam, warnaTeks: warnaLime),
                   ],
                 ),
                 const SizedBox(height: 6),
@@ -61,22 +96,27 @@ class ArisanPage extends ConsumerWidget {
                   child: Text(rupiah(nominal), style: teks.displaySmall?.copyWith(color: warnaHitam)),
                 ),
                 Text(
-                  'buat pemenang (${rupiah(grup.iuran)} x ${anggota.length} anggota)',
+                  'buat pemenang (${rupiah(grup.iuran)} x $jumlah nomor)',
                   style: const TextStyle(color: warnaHitam, fontSize: 13),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 10),
+                _BarisInfo(
+                  ikon: belumSetor.isEmpty ? Icons.check_circle : Icons.pending_outlined,
+                  teks: belumSetor.isEmpty
+                      ? 'Setoran ${labelPeriode(kunci, grup.periode)}: semua lunas'
+                      : 'Setoran ${labelPeriode(kunci, grup.periode)}: ${wajibSetor - belumSetor.length}/$wajibSetor lunas',
+                ),
+                _BarisInfo(
+                  ikon: Icons.event_outlined,
+                  teks: jadwal == null ? 'Atur jadwal kocok (opsional)' : 'Jadwal kocok: tiap tanggal $jadwal',
+                  onTap: () => _aturJadwal(context, ref, jadwal),
+                ),
+                const SizedBox(height: 12),
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton.icon(
                     style: FilledButton.styleFrom(backgroundColor: warnaHitam, foregroundColor: Colors.white),
-                    onPressed: sisa.isEmpty
-                        ? null
-                        : () => Navigator.push(
-                            context,
-                            MaterialPageRoute<bool>(
-                              builder: (_) => KocokPage(peserta: sisa, putaran: putaran, nominal: nominal),
-                            ),
-                          ),
+                    onPressed: sisa.isEmpty ? null : kocokSekarang,
                     icon: const Icon(Icons.casino_outlined),
                     label: Text(sisa.isEmpty ? 'Tambah anggota dulu' : 'Kocok pemenang'),
                   ),
@@ -99,14 +139,30 @@ class ArisanPage extends ConsumerWidget {
                 onBatal: i == menang.length - 1
                     ? () async {
                         final repo = ref.read(arisanRepositoryProvider);
+                        // Nomor patungan tersimpan dua baris: batalkan keduanya.
+                        final sebelum = i > 0 ? menang[i - 1] : null;
+                        final pasangan = sebelum != null &&
+                                sebelum.nominal == u.nominal &&
+                                sebelum.tanggal == u.tanggal &&
+                                namaAnggota[sebelum.anggotaId]?.bagian == 1 &&
+                                namaAnggota[u.anggotaId]?.bagian == 1
+                            ? sebelum
+                            : null;
                         await repo.hapus(u.id);
+                        if (pasangan != null) await repo.hapus(pasangan.id);
                         if (!context.mounted) return;
                         ScaffoldMessenger.of(context)
                           ..hideCurrentSnackBar()
                           ..showSnackBar(
                             SnackBar(
                               content: const Text('Hasil kocokan dibatalkan'),
-                              action: SnackBarAction(label: 'Kembalikan', onPressed: () => repo.pulihkan(u)),
+                              action: SnackBarAction(
+                                label: 'Kembalikan',
+                                onPressed: () async {
+                                  if (pasangan != null) await repo.pulihkan(pasangan);
+                                  await repo.pulihkan(u);
+                                },
+                              ),
                             ),
                           );
                       }
@@ -117,10 +173,17 @@ class ArisanPage extends ConsumerWidget {
           Text('Belum dapat', style: teks.titleLarge),
           const SizedBox(height: 8),
           if (sisa.isEmpty && anggota.isNotEmpty) const Kosong(pesan: 'Semua sudah dapat.', ikon: Icons.celebration_outlined),
-          for (final a in sisa)
+          for (final n in sisa)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: _BarisGiliran(anggota: a, keterangan: 'Ikut kocokan berikutnya', selesai: false),
+              child: _BarisGiliran(
+                anggota: n.anggota.first,
+                nama: n.nama,
+                keterangan: n.anggota.length > 1
+                    ? 'Patungan setengah-setengah'
+                    : (n.anggota.first.bagian >= 4 ? 'Nomor dobel' : 'Ikut kocokan berikutnya'),
+                selesai: false,
+              ),
             ),
           if (undian.any((u) => u.putaran < putaran)) ...[
             const SizedBox(height: 14),
@@ -136,9 +199,17 @@ class ArisanPage extends ConsumerWidget {
 }
 
 class _BarisGiliran extends StatelessWidget {
-  const _BarisGiliran({required this.anggota, required this.keterangan, required this.selesai, this.urutan, this.onBatal});
+  const _BarisGiliran({
+    required this.anggota,
+    required this.keterangan,
+    required this.selesai,
+    this.urutan,
+    this.onBatal,
+    this.nama,
+  });
 
   final AnggotaData? anggota;
+  final String? nama;
   final String keterangan;
   final bool selesai;
   final int? urutan;
@@ -146,7 +217,7 @@ class _BarisGiliran extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final nama = anggota?.nama ?? 'Anggota dihapus';
+    final nama = this.nama ?? anggota?.nama ?? 'Anggota dihapus';
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
       decoration: BoxDecoration(
@@ -175,5 +246,68 @@ class _BarisGiliran extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+class _BarisInfo extends StatelessWidget {
+  const _BarisInfo({required this.ikon, required this.teks, this.onTap});
+  final IconData ikon;
+  final String teks;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(8),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Icon(ikon, size: 18, color: warnaHitam),
+          const SizedBox(width: 8),
+          Expanded(child: Text(teks, style: const TextStyle(color: warnaHitam, fontWeight: FontWeight.w600))),
+          if (onTap != null) const Icon(Icons.edit_outlined, size: 16, color: warnaHitam),
+        ],
+      ),
+    ),
+  );
+}
+
+Future<void> _aturJadwal(BuildContext context, WidgetRef ref, int? sekarang) async {
+  final pilih = await showModalBottomSheet<int>(
+    context: context,
+    showDragHandle: true,
+    builder: (c) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Kocok tiap tanggal berapa?', style: Theme.of(c).textTheme.titleLarge),
+            const SizedBox(height: 4),
+            const Text('Sehari sebelumnya, bendahara dan anggota dapat pengingat di aplikasi.'),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (var t = 1; t <= 28; t++)
+                  ChoiceChip(label: Text('$t'), selected: t == sekarang, onSelected: (_) => Navigator.pop(c, t)),
+              ],
+            ),
+            const SizedBox(height: 8),
+            TextButton(onPressed: () => Navigator.pop(c, 0), child: const Text('Tanpa jadwal')),
+          ],
+        ),
+      ),
+    ),
+  );
+  if (pilih == null) return;
+  final repo = ref.read(pengaturanRepositoryProvider);
+  if (pilih == 0) {
+    await repo.hapus(kunciJadwalKocok);
+  } else {
+    await repo.simpan(kunciJadwalKocok, '$pilih');
   }
 }

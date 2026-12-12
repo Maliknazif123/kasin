@@ -15,9 +15,11 @@ import '../../../core/widgets/chip_status.dart';
 import '../../../core/widgets/kartu_tebal.dart';
 import '../../../core/widgets/kosong.dart';
 import '../../../core/widgets/tombol_tema.dart';
+import '../../arisan/domain/jadwal.dart';
 import '../../arisan/domain/kocok_live.dart';
 import '../../arisan/ui/kocok_page.dart';
 import '../../avatar/ui/editor_avatar_page.dart';
+import '../../grup/ui/pilih_grup.dart';
 import '../../grup_online/domain/pengajuan.dart';
 import '../data/gabung_repository.dart';
 import '../data/grup_saya.dart';
@@ -164,10 +166,36 @@ class _BannerArisan extends ConsumerWidget {
         ),
       );
     }
+    final kini = ref.read(jamProvider)();
+    if (pengingatKocok(data.ringkasan.jadwalKocok, kini) case final pengingat?) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 16),
+        child: KartuTebal(
+          warna: warnaUngu,
+          child: Row(
+            children: [
+              const Icon(Icons.event_available, color: warnaHitam, size: 32),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      pengingat == PengingatKocok.hariIni ? 'Hari ini kocok arisan!' : 'Besok kocok arisan',
+                      style: const TextStyle(color: warnaHitam, fontFamily: fontJudul, fontWeight: FontWeight.w700, fontSize: 18),
+                    ),
+                    const Text('Jangan lupa setor. Pas dikocok, kamu bisa nonton live di sini.', style: TextStyle(color: warnaHitam)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     final daftar = data.ringkasan.pemenangArisan;
     if (daftar.isEmpty) return const SizedBox.shrink();
     final p = daftar.first;
-    final kini = ref.read(jamProvider)();
     if (kini.difference(p.tanggal).inDays > 14) return const SizedBox.shrink();
     final sayaMenang = p.anggotaId == data.saya?.id;
     final orang = data.ringkasan.cariAnggota(p.anggotaId);
@@ -284,13 +312,7 @@ class _BerandaAnggota extends StatelessWidget {
               const SizedBox(width: 12),
             ],
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Hai, ${saya?.nama ?? data.akun?.nama ?? 'anggota'}', style: TextStyle(color: context.gaya.redup, fontSize: 13)),
-                  Text(r.grup, style: teks.headlineSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-                ],
-              ),
+              child: JudulGrup(sapaan: 'Hai, ${saya?.nama ?? data.akun?.nama ?? 'anggota'}', nama: r.grup),
             ),
             const TombolTema(),
           ],

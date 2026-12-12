@@ -6,6 +6,7 @@ import '../../perkenalan/ui/cara_pakai_page.dart';
 
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../grup/ui/pilih_grup.dart';
 import '../../../core/widgets/kartu_tebal.dart';
 import '../../arisan/ui/arisan_page.dart';
 import '../../grup_online/ui/grup_online_page.dart';
@@ -41,7 +42,7 @@ class PengaturanPage extends ConsumerWidget {
                   selected: {mode},
                   showSelectedIcon: false,
                   onSelectionChanged: (s) =>
-                      ref.read(pengaturanRepositoryProvider).simpan(PengaturanRepository.kunciTema, s.first.name),
+                      ref.read(pengaturanIndukProvider).simpan(PengaturanRepository.kunciTema, s.first.name),
                 ),
                 const SizedBox(height: 8),
                 Text('Otomatis ikut pengaturan HP kamu.', style: TextStyle(fontSize: 13, color: context.gaya.redup)),
@@ -126,7 +127,7 @@ class PengaturanPage extends ConsumerWidget {
                         ],
                       ),
                     );
-                    if (yakin == true) await ref.read(databaseProvider).hapusSemua();
+                    if (yakin == true) await ref.read(dbAktifProvider).hapusSemua();
                   },
                   child: const Text('Hapus semua data'),
                 ),
@@ -156,7 +157,7 @@ class UbahGrupPage extends ConsumerStatefulWidget {
 
 class _UbahGrupPageState extends ConsumerState<UbahGrupPage> {
   final _form = GlobalKey<FormState>();
-  late final _isian = IsianGrup(widget.awal);
+  late final _isian = IsianGrup(widget.awal, ref.read(grupArisanProvider));
 
   @override
   void dispose() {
@@ -173,7 +174,7 @@ class _UbahGrupPageState extends ConsumerState<UbahGrupPage> {
         child: ListView(
           padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.paddingOf(context).bottom),
           children: [
-            FormGrup(isian: _isian),
+            FormGrup(isian: _isian, arisan: ref.read(grupArisanProvider)),
             const SizedBox(height: 20),
             FilledButton(
               onPressed: () async {

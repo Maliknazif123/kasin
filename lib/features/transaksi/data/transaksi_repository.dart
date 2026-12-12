@@ -68,7 +68,7 @@ class TransaksiRepository {
   Future<void> pulihkan(TransaksiData t) => _db.into(_db.transaksi).insert(t);
 }
 
-final transaksiRepositoryProvider = Provider((ref) => TransaksiRepository(ref.watch(databaseProvider)));
+final transaksiRepositoryProvider = Provider((ref) => TransaksiRepository(ref.watch(dbAktifProvider)));
 
 final transaksiProvider = StreamProvider<List<TransaksiData>>(
   (ref) => ref.watch(transaksiRepositoryProvider).pantauSemua(),

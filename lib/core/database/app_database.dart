@@ -16,7 +16,9 @@ part 'app_database.g.dart';
 @DriftDatabase(tables: [Anggota, Transaksi, Undian, Pengaturan])
 class AppDatabase extends _$AppDatabase {
   /// Database sungguhan, disimpan di memori HP sebagai file kasin.sqlite.
-  AppDatabase() : super(driftDatabase(name: namaFile));
+  ///
+  /// Grup kedua dan seterusnya (multi-grup) memakai file sendiri, misalnya kasin-arisan.sqlite.
+  AppDatabase({String nama = namaFile}) : super(driftDatabase(name: nama));
 
   /// Untuk tes: database sementara di memori.
   AppDatabase.untukTes(super.executor);
@@ -30,8 +32,10 @@ class AppDatabase extends _$AppDatabase {
   /// 1 = awal (anggota, transaksi, pengaturan)
   /// 2 = tambah tabel undian (arisan)
   /// 3 = anggota: kolom avatar dan akun (grup online)
+  /// 4 = anggota: nomor WhatsApp
+  /// 5 = anggota: bagian (nomor arisan setengah/satu/dobel)
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -45,6 +49,9 @@ class AppDatabase extends _$AppDatabase {
       if (dari < 4) {
         await m.addColumn(anggota, anggota.nomorWa);
       }
+      if (dari < 5) {
+        await m.addColumn(anggota, anggota.bagian);
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -56,6 +63,7 @@ class AppDatabase extends _$AppDatabase {
     await delete(transaksi).go();
     await delete(undian).go();
     await delete(anggota).go();
-    await delete(pengaturan).go();
+    // Pengaturan umum (tema, tutorial, grup yang dibuka) tetap disimpan.
+    await (delete(pengaturan)..where((p) => p.kunci.isNotIn(['tema', 'tutorial_dilihat', 'grup_aktif']))).go();
   });
 }

@@ -74,12 +74,16 @@ class PengaturanRepository {
   });
 }
 
-final pengaturanRepositoryProvider = Provider((ref) => PengaturanRepository(ref.watch(databaseProvider)));
+/// Pengaturan grup yang sedang dibuka.
+final pengaturanRepositoryProvider = Provider((ref) => PengaturanRepository(ref.watch(dbAktifProvider)));
+
+/// Pengaturan umum di database induk (tema, tutorial, grup aktif).
+final pengaturanIndukProvider = Provider((ref) => PengaturanRepository(ref.watch(databaseProvider)));
 
 /// Mode tema: ikuti sistem, terang, atau gelap.
 final modeTemaProvider = StreamProvider<ThemeMode>(
   (ref) => ref
-      .watch(pengaturanRepositoryProvider)
+      .watch(pengaturanIndukProvider)
       .pantau(PengaturanRepository.kunciTema)
       .map((nilai) => ThemeMode.values.firstWhere((m) => m.name == nilai, orElse: () => ThemeMode.system)),
 );

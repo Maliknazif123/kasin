@@ -12,8 +12,8 @@ import 'package:kasin/features/laporan/domain/laporan_csv.dart';
 void main() {
   setUpAll(() => initializeDateFormatting('id_ID'));
   final anggota = [
-    AnggotaData(id: 1, nama: 'Nadia', warna: 0, urutan: 0, sejak: '2026-11-02', dibuatPada: DateTime(2026)),
-    AnggotaData(id: 2, nama: 'Raka', warna: 0, urutan: 1, sejak: '2026-12-14', dibuatPada: DateTime(2026)),
+    AnggotaData(id: 1, nama: 'Nadia', warna: 0, urutan: 0, sejak: '2026-11-02', dibuatPada: DateTime(2026), bagian: 2),
+    AnggotaData(id: 2, nama: 'Raka', warna: 0, urutan: 1, sejak: '2026-12-14', dibuatPada: DateTime(2026), bagian: 2),
   ];
   TransaksiData t(int id, JenisTransaksi j, int n, DateTime tgl, {int? a, String? p, String c = ''}) =>
       TransaksiData(id: id, jenis: j, nominal: n, catatan: c, tanggal: tgl, anggotaId: a, periode: p, dibuatPada: tgl);

@@ -141,4 +141,4 @@ class CadanganRepository {
   }
 }
 
-final cadanganRepositoryProvider = Provider((ref) => CadanganRepository(ref.watch(databaseProvider)));
+final cadanganRepositoryProvider = Provider((ref) => CadanganRepository(ref.watch(dbAktifProvider)));

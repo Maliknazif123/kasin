@@ -10,6 +10,8 @@ import '../../../core/format/rupiah.dart';
 import '../../../core/format/tanggal.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../arisan/domain/arisan.dart';
+import '../../grup/ui/pilih_grup.dart';
 import '../../../core/widgets/avatar_anggota.dart';
 import '../../../core/widgets/chip_status.dart';
 import '../../../core/widgets/kartu_tebal.dart';
@@ -71,9 +73,12 @@ class _AnggotaPageState extends ConsumerState<AnggotaPage> {
   Future<void> _ubahNama(AnggotaData a) async {
     final c = TextEditingController(text: a.nama);
     final nomor = TextEditingController(text: a.nomorWa ?? '');
+    final arisan = ref.read(grupArisanProvider);
+    var bagian = a.bagian;
     final baru = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialog) => AlertDialog(
         title: const Text('Ubah anggota'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -103,12 +108,37 @@ class _AnggotaPageState extends ConsumerState<AnggotaPage> {
               ),
               onSubmitted: (_) => Navigator.pop(context, c.text),
             ),
+            if (arisan) ...[
+              const SizedBox(height: 14),
+              const Text('Ikut arisan berapa nomor?', style: TextStyle(fontWeight: FontWeight.w600)),
+              const SizedBox(height: 6),
+              SegmentedButton<int>(
+                segments: const [
+                  ButtonSegment(value: 1, label: Text('½')),
+                  ButtonSegment(value: 2, label: Text('1')),
+                  ButtonSegment(value: 4, label: Text('2')),
+                ],
+                selected: {bagian},
+                showSelectedIcon: false,
+                onSelectionChanged: (v) => setDialog(() => bagian = v.first),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                switch (bagian) {
+                  1 => 'Patungan berdua dengan anggota ½ lainnya, setor setengah.',
+                  4 => 'Dobel: dua nomor, setor dua kali lipat.',
+                  _ => 'Satu nomor, setoran biasa.',
+                },
+                style: const TextStyle(fontSize: 12),
+              ),
+            ],
           ],
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal')),
           FilledButton(onPressed: () => Navigator.pop(context, c.text), child: const Text('Simpan')),
         ],
+      ),
       ),
     );
     final nomorBaru = nomor.text;
@@ -126,6 +156,7 @@ class _AnggotaPageState extends ConsumerState<AnggotaPage> {
     }
     if (baru == null) return;
     if (baru.trim().isNotEmpty) await repo.ubahNama(a.id, baru);
+    if (bagian != a.bagian) await repo.ubahBagian(a.id, bagian);
     if (nomorBaru.trim().isNotEmpty && rapikanNomorWa(nomorBaru) == null) {
       _info('Nomor WA kurang tepat, contoh: 081234567890');
       return;
@@ -151,7 +182,7 @@ class _AnggotaPageState extends ConsumerState<AnggotaPage> {
       anggota: a,
       kunci: kunci,
       jenis: grup.periode,
-      nominal: grup.iuran,
+      nominal: iuranAnggota(grup.iuran, a.bagian),
       sekarang: ref.read(jamProvider)(),
     );
     final semua = await ref.read(transaksiRepositoryProvider).pantauSemua().first;
@@ -182,7 +213,7 @@ class _AnggotaPageState extends ConsumerState<AnggotaPage> {
           children: [
             Text('Iuran $sebut', style: teks.headlineSmall),
             Text(
-              '${rupiah(grup.iuran)} per orang · ${anggota.length} anggota',
+              '${rupiah(grup.iuran)} per ${ref.watch(grupArisanProvider) ? 'nomor' : 'orang'} · ${anggota.length} anggota',
               style: TextStyle(color: context.gaya.redup, fontSize: 13),
             ),
             const SizedBox(height: 12),
@@ -271,7 +302,7 @@ class _AnggotaPageState extends ConsumerState<AnggotaPage> {
                   modeAtur: _modeAtur,
                   onTap: () => _toggle(a, grup, kunci, sudah.containsKey(a.id), anggota),
                   onTagih: () => _bukaWa(
-                    pesanSatuOrang(nama: a.nama, grup: grup.nama, iuran: grup.iuran, periode: sebut),
+                    pesanSatuOrang(nama: a.nama, grup: grup.nama, iuran: iuranAnggota(grup.iuran, a.bagian), periode: sebut),
                     nomor: a.nomorWa,
                   ),
                   onUbah: () => _ubahNama(a),
@@ -396,7 +427,14 @@ class _BarisAnggota extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(anggota.nama, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
-                      Text(keterangan, style: TextStyle(fontSize: 12, color: context.gaya.redup)),
+                      Text(
+                        switch (anggota.bagian) {
+                          1 => '$keterangan · ½ nomor',
+                          4 => '$keterangan · 2 nomor',
+                          _ => keterangan,
+                        },
+                        style: TextStyle(fontSize: 12, color: context.gaya.redup),
+                      ),
                     ],
                   ),
                 ),

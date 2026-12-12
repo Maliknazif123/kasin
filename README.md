@@ -23,6 +23,10 @@ anggota bisa gabung dari HP mereka sendiri. Tersedia mode terang dan gelap.
 - **Rekap**: kartu "Kas Wrapped" per bulan, dibagikan sebagai gambar plus teks.
 - **Arisan**: roda undian (spin) dengan konfeti, kartu pemenang dibagikan ke grup WA sebagai gambar, giliran otomatis (yang sudah dapat
   tidak ikut dikocok lagi), umumkan pemenang lewat WhatsApp.
+- **Multi-grup**: satu HP bisa pegang grup kas dan grup arisan sekaligus (ketuk nama grup
+  di beranda untuk pindah). Grup tambahan disiapkan untuk premium.
+- **Arisan keluarga**: setoran per nomor, nomor dobel dan setengah (patungan), cek setoran
+  sebelum kocok, jadwal kocok opsional dengan pengingat, kocok live bareng anggota.
 - **Laporan PDF** bulanan untuk dibagikan ke anggota atau wali kelas.
 - **Ekspor Excel** (sheet Transaksi, Iuran, Ringkasan).
 - **Rekap bulanan CSV**: satu bulan (transaksi + saldo berjalan + status iuran), bisa dibuka di Excel, Google Sheets, atau WPS.

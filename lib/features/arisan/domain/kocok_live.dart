@@ -18,20 +18,28 @@ const jedaMulai = Duration(seconds: 4);
 const batasLive = Duration(minutes: 20);
 
 /// Satu peserta di roda.
+///
+/// Satu irisan = satu nomor arisan. Nomor patungan berisi dua anggota.
 class PesertaRoda {
-  const PesertaRoda({required this.id, required this.nama, required this.warna, this.avatar});
+  const PesertaRoda({required this.id, required this.nama, required this.warna, this.avatar, this.anggota = const []});
+
+  /// Id irisan (unik di satu roda).
   final int id;
   final String nama;
   final int warna;
   final String? avatar;
 
-  Map<String, Object?> keJson() => {'id': id, 'nama': nama, 'warna': warna, 'avatar': avatar};
+  /// Id anggota pemilik nomor ini (dua orang kalau patungan).
+  final List<int> anggota;
+
+  Map<String, Object?> keJson() => {'id': id, 'nama': nama, 'warna': warna, 'avatar': avatar, 'anggota': anggota};
 
   static PesertaRoda dariJson(Map<String, dynamic> j) => PesertaRoda(
     id: j['id'] as int? ?? 0,
     nama: j['nama'] as String? ?? '',
     warna: j['warna'] as int? ?? 0xFFDDDDDD,
     avatar: j['avatar'] as String?,
+    anggota: [for (final a in (j['anggota'] as List? ?? const [])) a as int],
   );
 }
 

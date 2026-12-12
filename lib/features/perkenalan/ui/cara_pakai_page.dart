@@ -94,7 +94,7 @@ class _CaraPakaiPageState extends ConsumerState<CaraPakaiPage> {
   }
 
   Future<void> _selesai() async {
-    await ref.read(pengaturanRepositoryProvider).simpan(kunciTutorial, '1');
+    await ref.read(pengaturanIndukProvider).simpan(kunciTutorial, '1');
     if (mounted) Navigator.of(context).maybePop();
   }
 

@@ -23,7 +23,7 @@ class TombolTema extends ConsumerWidget {
       ),
       icon: Icon(gelap ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
       onPressed: () => ref
-          .read(pengaturanRepositoryProvider)
+          .read(pengaturanIndukProvider)
           .simpan(PengaturanRepository.kunciTema, (gelap ? ThemeMode.light : ThemeMode.dark).name),
     );
   }

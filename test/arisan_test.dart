@@ -6,9 +6,10 @@ import 'package:kasin/core/database/app_database.dart';
 import 'package:kasin/features/anggota/data/anggota_repository.dart';
 import 'package:kasin/features/arisan/data/arisan_repository.dart';
 import 'package:kasin/features/arisan/domain/arisan.dart';
+import 'package:kasin/features/arisan/domain/jadwal.dart';
 import 'package:kasin/features/arisan/domain/kocok_live.dart';
 
-AnggotaData orang(int id) => AnggotaData(id: id, nama: 'A$id', warna: 0, urutan: id, sejak: '2026-01', dibuatPada: DateTime(2026));
+AnggotaData orang(int id) => AnggotaData(id: id, nama: 'A$id', warna: 0, urutan: id, sejak: '2026-01', dibuatPada: DateTime(2026), bagian: 2);
 UndianData menang(int id, int anggota, int putaran) =>
     UndianData(id: id, anggotaId: anggota, putaran: putaran, nominal: 100000, tanggal: DateTime(2026, 1, id));
 
@@ -86,5 +87,42 @@ void main() {
         }
       }
     }
+  });
+
+  test('nomor dobel dan setengah: jumlah nomor, pasangan patungan, dan akhir putaran', () {
+    AnggotaData x(int id, int bagian) => AnggotaData(
+      id: id,
+      nama: 'A$id',
+      warna: 0,
+      urutan: id,
+      sejak: '2026-01',
+      dibuatPada: DateTime(2026),
+      bagian: bagian,
+    );
+    UndianData u(int id, int anggotaId) =>
+        UndianData(id: id, anggotaId: anggotaId, putaran: 1, nominal: 1, tanggal: DateTime(2026, 1, id));
+    final a = [x(1, 4), x(2, 2), x(3, 1), x(4, 1), x(5, 1)];
+    // 2 (dobel) + 1 + setengah: (3&4) dan 5 sendirian = 5 nomor.
+    expect(jumlahNomor(a), 5);
+    final awal = nomorBelumMenang(a, const [], 1);
+    expect(awal.map((n) => n.nama), ['A1', 'A1', 'A2', 'A3 & A4', 'A5']);
+    expect(iuranAnggota(100000, 1), 50000);
+    expect(iuranAnggota(100000, 4), 200000);
+
+    // A1 menang sekali, pasangan A3 & A4 menang (dua baris).
+    final undian = [u(1, 1), u(2, 3), u(3, 4)];
+    expect(nomorBelumMenang(a, undian, 1).map((n) => n.nama), ['A1', 'A2', 'A5']);
+    expect(putaranAktif(undian, a), 1);
+    final semua = [...undian, u(4, 1), u(5, 2), u(6, 5)];
+    expect(nomorBelumMenang(a, semua, 1), isEmpty);
+    expect(putaranAktif(semua, a), 2);
+  });
+
+  test('pengingat jadwal kocok H-1 dan hari H', () {
+    expect(pengingatKocok(5, DateTime(2026, 12, 4)), PengingatKocok.besok);
+    expect(pengingatKocok(5, DateTime(2026, 12, 5)), PengingatKocok.hariIni);
+    expect(pengingatKocok(5, DateTime(2026, 12, 6)), isNull);
+    expect(pengingatKocok(1, DateTime(2026, 12, 31)), PengingatKocok.besok);
+    expect(pengingatKocok(null, DateTime(2026, 12, 5)), isNull);
   });
 }

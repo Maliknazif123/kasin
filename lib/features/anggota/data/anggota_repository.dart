@@ -37,6 +37,10 @@ class AnggotaRepository {
     AnggotaCompanion(nomorWa: Value(nomor == null || nomor.trim().isEmpty ? null : nomor.trim())),
   );
 
+  /// Jumlah nomor arisan dalam satuan setengah (1, 2, atau 4).
+  Future<void> ubahBagian(int id, int bagian) =>
+      (_db.update(_db.anggota)..where((a) => a.id.equals(id))).write(AnggotaCompanion(bagian: Value(bagian)));
+
   Future<void> ubahAvatar(int id, String? avatar) =>
       (_db.update(_db.anggota)..where((a) => a.id.equals(id))).write(AnggotaCompanion(avatar: Value(avatar)));
 
@@ -53,6 +57,6 @@ class AnggotaRepository {
   Future<void> pulihkan(AnggotaData a) => _db.into(_db.anggota).insert(a);
 }
 
-final anggotaRepositoryProvider = Provider((ref) => AnggotaRepository(ref.watch(databaseProvider)));
+final anggotaRepositoryProvider = Provider((ref) => AnggotaRepository(ref.watch(dbAktifProvider)));
 
 final anggotaProvider = StreamProvider<List<AnggotaData>>((ref) => ref.watch(anggotaRepositoryProvider).pantauSemua());

@@ -26,6 +26,7 @@ AnggotaData orang(int id, String nama, {String sejak = '2026-01', String? avatar
   dibuatPada: DateTime(2026),
   avatar: avatar,
   akun: akun,
+  bagian: 2,
 );
 
 TransaksiData iuran(int id, int anggotaId, String periode, DateTime t) => TransaksiData(

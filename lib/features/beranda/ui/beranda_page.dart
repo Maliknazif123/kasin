@@ -6,6 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/format/rupiah.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../grup/ui/pilih_grup.dart';
+import '../../arisan/domain/jadwal.dart';
+import '../../arisan/ui/arisan_page.dart';
 import '../../../core/widgets/chip_status.dart';
 import '../../../core/widgets/kartu_tebal.dart';
 import '../../../core/widgets/kosong.dart';
@@ -54,18 +57,36 @@ class BerandaPage extends ConsumerWidget {
           children: [
             Row(
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Halo, bendahara', style: TextStyle(color: context.gaya.redup, fontSize: 13)),
-                      Text(grup.nama, style: teks.headlineSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    ],
-                  ),
-                ),
+                Expanded(child: JudulGrup(sapaan: 'Halo, bendahara', nama: grup.nama)),
                 const TombolTema(),
               ],
             ),
+            if (pengingatKocok(ref.watch(jadwalKocokProvider).value, ref.watch(jamProvider)()) case final p?) ...[
+              const SizedBox(height: 16),
+              KartuTebal(
+                warna: warnaUngu,
+                onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const ArisanPage())),
+                child: Row(
+                  children: [
+                    const Icon(Icons.casino, color: warnaHitam, size: 30),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            p == PengingatKocok.hariIni ? 'Hari ini jadwal kocok arisan!' : 'Besok jadwal kocok arisan',
+                            style: const TextStyle(color: warnaHitam, fontWeight: FontWeight.w700, fontSize: 16),
+                          ),
+                          const Text('Cek setoran dulu, terus kocok live bareng anggota.', style: TextStyle(color: warnaHitam)),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right, color: warnaHitam),
+                  ],
+                ),
+              ),
+            ],
             if (menunggu > 0) ...[
               const SizedBox(height: 16),
               KartuTebal(

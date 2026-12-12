@@ -3,7 +3,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/providers.dart';
 import 'core/theme/app_theme.dart';
+import 'features/arisan/ui/arisan_page.dart';
+import 'features/grup/ui/pilih_grup.dart';
 import 'core/tautan.dart';
 import 'features/anggota/ui/anggota_page.dart';
 import 'features/gabung/data/gabung_repository.dart';
@@ -42,9 +45,10 @@ class KasinApp extends ConsumerWidget {
       ),
       home: Penaut(
         child: switch ((ref.watch(peranProvider), ref.watch(grupProvider))) {
-          (AsyncData(value: 'anggota'), _) => const KerangkaAnggota(),
+          _ when ref.watch(slotAktifProvider).isLoading => const Scaffold(),
+          (AsyncData(value: 'anggota'), _) => KerangkaAnggota(key: ValueKey(ref.watch(slotAktifProvider).value)),
           (AsyncLoading(), _) => const Scaffold(),
-          (_, AsyncData(value: != null)) => const Kerangka(),
+          (_, AsyncData(value: != null)) => Kerangka(key: ValueKey(ref.watch(slotAktifProvider).value)),
           (_, AsyncData()) => const MulaiPage(),
           (_, AsyncError()) => const MulaiPage(),
           _ => const Scaffold(), // masih memuat (sekejap)
@@ -85,9 +89,12 @@ class _KerangkaState extends ConsumerState<Kerangka> {
   @override
   Widget build(BuildContext context) {
     ref.watch(sinkronGrupProvider); // menyalakan sinkron otomatis
+    // Grup arisan punya tab Arisan sendiri.
+    final arisan = ref.watch(grupArisanProvider);
     final halaman = [
-      BerandaPage(keAnggota: () => _ke(1), keRekap: () => _ke(2)),
+      BerandaPage(keAnggota: () => _ke(1), keRekap: () => _ke(arisan ? 3 : 2)),
       const AnggotaPage(),
+      if (arisan) const ArisanPage(),
       const RekapPage(),
       const PengaturanPage(),
     ];
@@ -103,15 +110,17 @@ class _KerangkaState extends ConsumerState<Kerangka> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _halaman,
         onDestinationSelected: _ke,
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Beranda'),
-          NavigationDestination(icon: Icon(Icons.group_outlined), selectedIcon: Icon(Icons.group), label: 'Anggota'),
-          NavigationDestination(
+        destinations: [
+          const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Beranda'),
+          const NavigationDestination(icon: Icon(Icons.group_outlined), selectedIcon: Icon(Icons.group), label: 'Anggota'),
+          if (arisan)
+            const NavigationDestination(icon: Icon(Icons.casino_outlined), selectedIcon: Icon(Icons.casino), label: 'Arisan'),
+          const NavigationDestination(
             icon: Icon(Icons.bar_chart_outlined),
             selectedIcon: Icon(Icons.bar_chart),
             label: 'Rekap',
           ),
-          NavigationDestination(icon: Icon(Icons.more_horiz), label: 'Lainnya'),
+          const NavigationDestination(icon: Icon(Icons.more_horiz), label: 'Lainnya'),
         ],
       ),
     );

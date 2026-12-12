@@ -10,12 +10,16 @@ class AnggotaRingkas {
     required this.avatar,
     required this.gabung,
     required this.iuran,
+    this.bagian = 2,
   });
   final int id;
   final String nama;
   final int warna;
   final String? avatar;
   final bool gabung;
+
+  /// Jumlah nomor arisan dalam satuan setengah (2 = satu nomor).
+  final int bagian;
 
   /// Satu per periode di [RingkasanGrup.labelPeriode]: true lunas, false belum, null belum wajib.
   final List<bool?> iuran;
@@ -63,6 +67,7 @@ class RingkasanGrup {
     required this.transaksi,
     required this.diperbarui,
     this.pemenangArisan = const [],
+    this.jadwalKocok,
   });
 
   final String grup;
@@ -86,6 +91,9 @@ class RingkasanGrup {
 
   /// Pemenang arisan terbaru dulu.
   final List<PemenangArisan> pemenangArisan;
+
+  /// Tanggal kocok arisan tiap bulan (opsional).
+  final int? jadwalKocok;
 
   String get satuan => periode == 'mingguan' ? 'minggu' : 'bulan';
 
@@ -124,6 +132,7 @@ class RingkasanGrup {
           warna: a['warna'] as int? ?? 0xFFDDDDDD,
           avatar: a['avatar'] as String?,
           gabung: a['gabung'] as bool? ?? false,
+          bagian: a['bagian'] as int? ?? 2,
           iuran: [for (final v in (a['iuran'] as List? ?? const [])) v == null ? null : v == 1],
         ),
       ),
@@ -137,6 +146,7 @@ class RingkasanGrup {
         ),
       ),
       diperbarui: DateTime.tryParse(d['diperbarui'] as String? ?? '')?.toLocal() ?? DateTime(2000),
+      jadwalKocok: d['jadwalKocok'] as int?,
       pemenangArisan: daftar(
         'arisan',
         (a) => PemenangArisan(

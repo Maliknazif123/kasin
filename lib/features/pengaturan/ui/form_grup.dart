@@ -7,13 +7,13 @@ import '../../iuran/domain/periode.dart';
 import '../data/pengaturan_repository.dart';
 
 class IsianGrup {
-  IsianGrup([InfoGrup? awal])
+  IsianGrup([InfoGrup? awal, bool arisan = false])
     : nama = TextEditingController(text: awal?.nama ?? ''),
       iuran = TextEditingController(text: _nominal(awal?.iuran)),
       namaTarget = TextEditingController(text: awal?.namaTarget ?? ''),
       target = TextEditingController(text: _nominal(awal?.target)),
       saldoAwal = TextEditingController(text: _nominal(awal?.saldoAwal)),
-      periode = awal?.periode ?? JenisPeriode.mingguan;
+      periode = awal?.periode ?? (arisan ? JenisPeriode.bulanan : JenisPeriode.mingguan);
 
   final TextEditingController nama;
   final TextEditingController iuran;
@@ -41,9 +41,12 @@ class IsianGrup {
 }
 
 class FormGrup extends StatefulWidget {
-  const FormGrup({super.key, required this.isian});
+  const FormGrup({super.key, required this.isian, this.arisan = false});
 
   final IsianGrup isian;
+
+  /// Grup arisan: iuran = setoran per nomor, tanpa target & saldo awal.
+  final bool arisan;
 
   @override
   State<FormGrup> createState() => _FormGrupState();
@@ -62,7 +65,11 @@ class _FormGrupState extends State<FormGrup> {
           controller: i.nama,
           maxLength: 40,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(labelText: 'Nama grup', hintText: 'Kas XII IPA 2', counterText: ''),
+          decoration: InputDecoration(
+            labelText: 'Nama grup',
+            hintText: widget.arisan ? 'Arisan Keluarga Besar' : 'Kas XII IPA 2',
+            counterText: '',
+          ),
           validator: (v) => (v ?? '').trim().isEmpty ? 'Isi nama grup dulu' : null,
         ),
         jarak,
@@ -70,7 +77,11 @@ class _FormGrupState extends State<FormGrup> {
           controller: i.iuran,
           keyboardType: TextInputType.number,
           inputFormatters: nominal,
-          decoration: const InputDecoration(labelText: 'Iuran per orang', prefixText: 'Rp ', hintText: '20.000'),
+          decoration: InputDecoration(
+            labelText: widget.arisan ? 'Setoran arisan per nomor' : 'Iuran per orang',
+            prefixText: 'Rp ',
+            hintText: widget.arisan ? '500.000' : '20.000',
+          ),
           validator: (v) => (bacaNominal(v ?? '') ?? 0) <= 0 ? 'Isi nominal iuran' : null,
         ),
         jarak,
@@ -80,6 +91,7 @@ class _FormGrupState extends State<FormGrup> {
           showSelectedIcon: false,
           onSelectionChanged: (s) => setState(() => i.periode = s.first),
         ),
+        if (!widget.arisan) ...[
         jarak,
         Row(
           children: [
@@ -112,6 +124,7 @@ class _FormGrupState extends State<FormGrup> {
             hintText: '0',
           ),
         ),
+        ],
       ],
     );
   }
