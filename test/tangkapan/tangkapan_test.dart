@@ -205,6 +205,39 @@ void main() {
     testWidgets('rekap $akhiran', (t) => potret(t, '4-rekap-$akhiran', gelap: gelap, aksi: keMenu('Rekap')));
     testWidgets('lainnya $akhiran', (t) => potret(t, '5-lainnya-$akhiran', gelap: gelap, aksi: keMenu('Lainnya')));
     testWidgets(
+      'nomor-wa $akhiran',
+      (t) => potret(
+        t,
+        '13-nomor-wa-$akhiran',
+        gelap: gelap,
+        aksi: (t) async {
+          await keMenu('Anggota')(t);
+          await t.tap(find.text('Atur anggota'));
+          await t.pumpAndSettle();
+          await t.tap(find.byTooltip('Ubah nama Salsa'));
+          await t.pumpAndSettle();
+          await t.enterText(find.widgetWithText(TextField, 'Nomor WhatsApp (opsional)'), '0812 3456 7890');
+          await t.pumpAndSettle();
+          FocusManager.instance.primaryFocus?.unfocus();
+          await t.pumpAndSettle();
+        },
+      ),
+    );
+    testWidgets(
+      'laporan $akhiran',
+      (t) => potret(
+        t,
+        '14-laporan-$akhiran',
+        gelap: gelap,
+        aksi: (t) async {
+          await keMenu('Lainnya')(t);
+          await t.scrollUntilVisible(find.text('Ekspor ke Excel'), 200, scrollable: find.byType(Scrollable).first);
+          await t.drag(find.byType(Scrollable).first, const Offset(0, -150));
+          await t.pumpAndSettle();
+        },
+      ),
+    );
+    testWidgets(
       'arisan $akhiran',
       (t) => potret(
         t,

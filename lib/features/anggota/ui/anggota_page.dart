@@ -77,7 +77,14 @@ class _AnggotaPageState extends ConsumerState<AnggotaPage> {
         title: const Text('Ubah anggota'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            OutlinedButton.icon(
+              onPressed: () => Navigator.pop(context, _kunciAvatar),
+              icon: const Icon(Icons.brush_outlined),
+              label: const Text('Ubah avatar'),
+            ),
+            const SizedBox(height: 12),
             TextField(
               controller: c,
               autofocus: true,
@@ -92,14 +99,13 @@ class _AnggotaPageState extends ConsumerState<AnggotaPage> {
               decoration: const InputDecoration(
                 labelText: 'Nomor WhatsApp (opsional)',
                 hintText: '0812xxxx',
-                helperText: 'Biar tombol tagih langsung buka chat dia',
+                helperText: 'Tagih langsung ke chat dia',
               ),
               onSubmitted: (_) => Navigator.pop(context, c.text),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, _kunciAvatar), child: const Text('Ubah avatar')),
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal')),
           FilledButton(onPressed: () => Navigator.pop(context, c.text), child: const Text('Simpan')),
         ],

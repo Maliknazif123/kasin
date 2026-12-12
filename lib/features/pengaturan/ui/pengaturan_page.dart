@@ -135,7 +135,7 @@ class PengaturanPage extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            'Semua data tersimpan di HP ini saja, tanpa login dan tanpa server. Rajin-rajin buat backup ya.',
+            'Data tersimpan di HP ini, tanpa login. Grup online hanya mengirim ringkasan untuk anggota. Rajin-rajin buat backup ya.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, color: context.gaya.redup),
           ),
