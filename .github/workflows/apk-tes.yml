@@ -1,0 +1,67 @@
+name: APK tes
+
+# Setiap ada perubahan di main, GitHub membuat APK baru dan menaruhnya di
+# halaman Releases dengan tag "tes" (bisa langsung diunduh dari HP).
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-tes
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: true
+
+      - name: Ambil paket
+        run: flutter pub get
+
+      - name: Cek kode
+        run: flutter analyze
+
+      - name: Tes
+        run: flutter test
+
+      - name: Build APK
+        run: flutter build apk --release --build-number=${{ github.run_number }}
+
+      - name: Ganti nama APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk kasin-tes.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kasin-tes
+          path: kasin-tes.apk
+
+      - name: Taruh di Releases (tag "tes")
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git tag -f tes
+          git push -f origin tes
+          gh release delete tes --yes || true
+          gh release create tes kasin-tes.apk \
+            --prerelease \
+            --title "KASIN versi tes #${{ github.run_number }}" \
+            --notes "APK tes otomatis dari commit ${GITHUB_SHA::7}. Unduh kasin-tes.apk di HP Android, lalu buka untuk memasang (izinkan 'instal dari sumber tidak dikenal')."
