@@ -1,0 +1,169 @@
+// Layar pertama untuk pengguna baru: isi info grup dan daftar anggota.
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/database/app_database.dart';
+import '../../../core/providers.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/chip_status.dart';
+import '../../../core/widgets/kartu_tebal.dart';
+import '../../anggota/data/anggota_repository.dart';
+import '../../iuran/domain/periode.dart';
+import '../../pengaturan/data/pengaturan_repository.dart';
+import '../../pengaturan/ui/form_grup.dart';
+import '../../transaksi/data/transaksi_repository.dart';
+
+class MulaiPage extends ConsumerStatefulWidget {
+  const MulaiPage({super.key});
+
+  @override
+  ConsumerState<MulaiPage> createState() => _MulaiPageState();
+}
+
+class _MulaiPageState extends ConsumerState<MulaiPage> {
+  final _form = GlobalKey<FormState>();
+  final _isian = IsianGrup();
+  final _nama = TextEditingController();
+  bool _menyimpan = false;
+
+  @override
+  void dispose() {
+    _isian.dispose();
+    _nama.dispose();
+    super.dispose();
+  }
+
+  Future<void> _mulai() async {
+    if (!_form.currentState!.validate() || _menyimpan) return;
+    setState(() => _menyimpan = true);
+    final grup = _isian.hasil();
+    final sejak = kunciPeriode(ref.read(jamProvider)(), grup.periode);
+    final repo = ref.read(anggotaRepositoryProvider);
+    for (final n in _nama.text.split('\n').map((e) => e.trim()).where((e) => e.isNotEmpty)) {
+      await repo.tambah(n.length > 40 ? n.substring(0, 40) : n, sejak: sejak);
+    }
+    // Info grup disimpan terakhir: begitu tersimpan, aplikasi pindah ke beranda.
+    await ref.read(pengaturanRepositoryProvider).simpanGrup(grup);
+  }
+
+  Future<void> _contoh() async {
+    setState(() => _menyimpan = true);
+    await isiDataContoh(ref.read(databaseProvider), ref.read(jamProvider)());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final teks = Theme.of(context).textTheme;
+    return Scaffold(
+      body: SafeArea(
+        child: Form(
+          key: _form,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
+            children: [
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: ChipStatus('KASIN', latar: warnaLime, warnaTeks: warnaHitam),
+              ),
+              const SizedBox(height: 10),
+              Text('Kas grup tanpa drama.', style: teks.displaySmall),
+              const SizedBox(height: 6),
+              Text('Isi sebentar, langsung bisa nagih.', style: TextStyle(color: context.gaya.redup, fontSize: 16)),
+              const SizedBox(height: 20),
+              KartuTebal(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    FormGrup(isian: _isian),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _nama,
+                      minLines: 4,
+                      maxLines: 8,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: const InputDecoration(
+                        labelText: 'Nama anggota (satu per baris)',
+                        hintText: 'Nadia\nRaka\nBima',
+                        alignLabelWithHint: true,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      style: FilledButton.styleFrom(backgroundColor: warnaLime, foregroundColor: warnaHitam),
+                      onPressed: _menyimpan ? null : _mulai,
+                      child: const Text('Mulai pakai'),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              OutlinedButton(
+                onPressed: _menyimpan ? null : _contoh,
+                child: const Text('Coba dulu pakai data contoh'),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Data tersimpan di HP ini saja. Data contoh bisa dihapus kapan aja di menu Lainnya.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12, color: context.gaya.redup),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Mengisi grup contoh supaya aplikasi bisa langsung dicoba.
+/// Empat minggu terakhir lunas semua, minggu ini baru 3 dari 6 yang bayar.
+Future<void> isiDataContoh(AppDatabase db, DateTime sekarang) async {
+  final anggotaRepo = AnggotaRepository(db);
+  final transaksiRepo = TransaksiRepository(db);
+  const jenis = JenisPeriode.mingguan;
+  final kini = kunciPeriode(sekarang, jenis);
+  final mulai = geserPeriode(kini, jenis, -3);
+  final nama = ['Nadia', 'Raka', 'Bima', 'Salsa', 'Dimas', 'Kirana'];
+  final anggota = <AnggotaData>[];
+  for (final n in nama) {
+    final id = await anggotaRepo.tambah(n, sejak: mulai);
+    anggota.add(await (db.select(db.anggota)..where((a) => a.id.equals(id))).getSingle());
+  }
+  for (var w = 3; w >= 0; w--) {
+    final k = geserPeriode(kini, jenis, -w);
+    for (var i = 0; i < anggota.length; i++) {
+      if (w == 0 && i > 2) continue;
+      final hari = awalPeriode(k).add(Duration(days: i % 4));
+      await transaksiRepo.bayarIuran(
+        anggota: anggota[i],
+        kunci: k,
+        jenis: jenis,
+        nominal: 20000,
+        sekarang: hari.isAfter(sekarang) ? sekarang : hari,
+      );
+    }
+  }
+  await transaksiRepo.tambah(
+    jenis: JenisTransaksi.pengeluaran,
+    nominal: 35000,
+    catatan: 'Beli spidol + penghapus',
+    tanggal: sekarang,
+  );
+  await transaksiRepo.tambah(
+    jenis: JenisTransaksi.pengeluaran,
+    nominal: 90000,
+    catatan: 'Fotokopi modul',
+    tanggal: sekarang.subtract(const Duration(days: 5)),
+  );
+  await PengaturanRepository(db).simpanGrup(
+    const InfoGrup(
+      nama: 'Kas XII IPA 2',
+      iuran: 20000,
+      periode: jenis,
+      namaTarget: 'Study tour',
+      target: 4000000,
+      saldoAwal: 1800000,
+    ),
+  );
+}

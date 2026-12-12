@@ -1,0 +1,48 @@
+// Pintu masuk database aplikasi.
+//
+// Setelah mengubah tables.dart, jalankan perintah ini untuk membuat ulang
+// file app_database.g.dart:
+//   dart run build_runner build
+
+import 'package:drift/drift.dart';
+import 'package:drift_flutter/drift_flutter.dart';
+
+import 'tables.dart';
+
+export 'tables.dart';
+
+part 'app_database.g.dart';
+
+@DriftDatabase(tables: [Anggota, Transaksi, Pengaturan])
+class AppDatabase extends _$AppDatabase {
+  /// Database sungguhan, disimpan di memori HP sebagai file kasin.sqlite.
+  AppDatabase() : super(driftDatabase(name: namaFile));
+
+  /// Untuk tes: database sementara di memori.
+  AppDatabase.untukTes(super.executor);
+
+  static const namaFile = 'kasin';
+
+  /// Naikkan angka ini setiap kali struktur tabel berubah, lalu tambahkan
+  /// langkah perpindahan di [migration].
+  ///
+  /// Riwayat versi:
+  /// 1 = awal (anggota, transaksi, pengaturan)
+  @override
+  int get schemaVersion => 1;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) => m.createAll(),
+    beforeOpen: (details) async {
+      await customStatement('PRAGMA foreign_keys = ON');
+    },
+  );
+
+  /// Menghapus semua data (dipakai di menu "Hapus semua data").
+  Future<void> hapusSemua() => transaction(() async {
+    await delete(transaksi).go();
+    await delete(anggota).go();
+    await delete(pengaturan).go();
+  });
+}

@@ -1,0 +1,151 @@
+// Menu Lainnya: tampilan terang/gelap, info grup, dan hapus data.
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/providers.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/kartu_tebal.dart';
+import '../data/pengaturan_repository.dart';
+import 'form_grup.dart';
+
+class PengaturanPage extends ConsumerWidget {
+  const PengaturanPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mode = ref.watch(modeTemaProvider).value ?? ThemeMode.system;
+    final grup = ref.watch(grupProvider).value;
+    final teks = Theme.of(context).textTheme;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Lainnya')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        children: [
+          KartuTebal(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Tampilan', style: teks.titleLarge),
+                const SizedBox(height: 12),
+                SegmentedButton<ThemeMode>(
+                  segments: const [
+                    ButtonSegment(value: ThemeMode.system, label: Text('Otomatis'), icon: Icon(Icons.brightness_auto)),
+                    ButtonSegment(value: ThemeMode.light, label: Text('Terang'), icon: Icon(Icons.light_mode)),
+                    ButtonSegment(value: ThemeMode.dark, label: Text('Gelap'), icon: Icon(Icons.dark_mode)),
+                  ],
+                  selected: {mode},
+                  showSelectedIcon: false,
+                  onSelectionChanged: (s) =>
+                      ref.read(pengaturanRepositoryProvider).simpan(PengaturanRepository.kunciTema, s.first.name),
+                ),
+                const SizedBox(height: 8),
+                Text('Otomatis ikut pengaturan HP kamu.', style: TextStyle(fontSize: 13, color: context.gaya.redup)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          if (grup != null)
+            KartuTebal(
+              padding: EdgeInsets.zero,
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                leading: const Icon(Icons.groups_outlined),
+                title: const Text('Info grup', style: TextStyle(fontWeight: FontWeight.w600)),
+                subtitle: Text('${grup.nama} · iuran ${grup.periode.label.toLowerCase()}'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => UbahGrupPage(awal: grup))),
+              ),
+            ),
+          const SizedBox(height: 16),
+          KartuTebal(
+            bayangan: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Hapus semua data', style: teks.titleMedium),
+                const SizedBox(height: 4),
+                Text(
+                  'Anggota, transaksi, dan pengaturan akan hilang dan tidak bisa dikembalikan.',
+                  style: TextStyle(fontSize: 13, color: context.gaya.redup),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(foregroundColor: context.warnaKeluar),
+                  onPressed: () async {
+                    final yakin = await showDialog<bool>(
+                      context: context,
+                      builder: (context) => AlertDialog(
+                        title: const Text('Hapus semua data?'),
+                        content: const Text('Semua anggota dan catatan kas akan hilang dari HP ini.'),
+                        actions: [
+                          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
+                          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Hapus')),
+                        ],
+                      ),
+                    );
+                    if (yakin == true) await ref.read(databaseProvider).hapusSemua();
+                  },
+                  child: const Text('Hapus semua data'),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Semua data tersimpan di HP ini saja, tanpa login dan tanpa server.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12, color: context.gaya.redup),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class UbahGrupPage extends ConsumerStatefulWidget {
+  const UbahGrupPage({super.key, required this.awal});
+
+  final InfoGrup awal;
+
+  @override
+  ConsumerState<UbahGrupPage> createState() => _UbahGrupPageState();
+}
+
+class _UbahGrupPageState extends ConsumerState<UbahGrupPage> {
+  final _form = GlobalKey<FormState>();
+  late final _isian = IsianGrup(widget.awal);
+
+  @override
+  void dispose() {
+    _isian.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Info grup')),
+      body: Form(
+        key: _form,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            FormGrup(isian: _isian),
+            const SizedBox(height: 20),
+            FilledButton(
+              onPressed: () async {
+                if (!_form.currentState!.validate()) return;
+                await ref.read(pengaturanRepositoryProvider).simpanGrup(_isian.hasil());
+                if (!context.mounted) return;
+                Navigator.pop(context);
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tersimpan')));
+              },
+              child: const Text('Simpan'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
