@@ -1,5 +1,8 @@
 // Rekap bulanan "Kas Wrapped": kartu yang enak di-screenshot dan dibagikan.
 
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,6 +29,31 @@ class _RekapPageState extends ConsumerState<RekapPage> {
     final s = ref.read(jamProvider)();
     return DateTime(s.year, s.month);
   }();
+  final _kunciKartu = GlobalKey();
+  bool _membagikan = false;
+
+  /// Bagikan kartu Wrapped sebagai gambar PNG, ditemani teks rekapnya.
+  Future<void> _bagikan(String teks) async {
+    if (_membagikan) return;
+    setState(() => _membagikan = true);
+    try {
+      final batas = _kunciKartu.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      final gambar = await batas?.toImage(pixelRatio: 3);
+      final data = await gambar?.toByteData(format: ui.ImageByteFormat.png);
+      final nama = 'kas-wrapped-${_bulan.year}-${_bulan.month.toString().padLeft(2, '0')}.png';
+      await SharePlus.instance.share(
+        ShareParams(
+          text: teks,
+          files: data == null ? null : [XFile.fromData(data.buffer.asUint8List(), mimeType: 'image/png', name: nama)],
+          fileNameOverrides: data == null ? null : [nama],
+        ),
+      );
+    } catch (_) {
+      await SharePlus.instance.share(ShareParams(text: teks));
+    } finally {
+      if (mounted) setState(() => _membagikan = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -65,10 +93,19 @@ class _RekapPageState extends ConsumerState<RekapPage> {
               ],
             ),
             const SizedBox(height: 14),
-            _KartuWrapped(rekap: r, grup: grup.nama, saldo: saldo, namaBulan: namaBulanBesar),
+            RepaintBoundary(
+              key: _kunciKartu,
+              child: ColoredBox(
+                color: Theme.of(context).scaffoldBackgroundColor,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(0, 0, 6, 6),
+                  child: _KartuWrapped(rekap: r, grup: grup.nama, saldo: saldo, namaBulan: namaBulanBesar),
+                ),
+              ),
+            ),
             const SizedBox(height: 10),
             Text(
-              'Screenshot kartu di atas buat IG Story, atau bagikan teksnya ke grup.',
+              'Tekan Bagikan: kartu ini terkirim sebagai gambar plus teks rekapnya.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12, color: context.gaya.redup),
             ),
@@ -89,9 +126,10 @@ class _RekapPageState extends ConsumerState<RekapPage> {
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => SharePlus.instance.share(ShareParams(text: teksBagi)),
-                    child: const Text('Bagikan'),
+                  child: OutlinedButton.icon(
+                    onPressed: _membagikan ? null : () => _bagikan(teksBagi),
+                    icon: const Icon(Icons.image_outlined),
+                    label: const Text('Bagikan'),
                   ),
                 ),
               ],

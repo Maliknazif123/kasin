@@ -33,6 +33,10 @@ class AnggotaRepository {
   Future<void> ubahNama(int id, String nama) =>
       (_db.update(_db.anggota)..where((a) => a.id.equals(id))).write(AnggotaCompanion(nama: Value(nama.trim())));
 
+  Future<void> ubahNomorWa(int id, String? nomor) => (_db.update(_db.anggota)..where((a) => a.id.equals(id))).write(
+    AnggotaCompanion(nomorWa: Value(nomor == null || nomor.trim().isEmpty ? null : nomor.trim())),
+  );
+
   Future<void> ubahAvatar(int id, String? avatar) =>
       (_db.update(_db.anggota)..where((a) => a.id.equals(id))).write(AnggotaCompanion(avatar: Value(avatar)));
 

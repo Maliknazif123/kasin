@@ -101,6 +101,22 @@ void main() {
     expect(find.textContaining('Salsa lunas'), findsOneWidget);
   });
 
+  testWidgets('simpan nomor WA anggota lewat mode atur', (tester) async {
+    final db = await buka(tester);
+    await tester.tap(find.text('Anggota').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Atur anggota'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Ubah nama Salsa'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Nomor WhatsApp (opsional)'), '0812-3456-7890');
+    await ketukLaluTunggu(tester, find.text('Simpan'));
+    final salsa = await tester.runAsync(
+      () => (db.select(db.anggota)..where((a) => a.nama.equals('Salsa'))).getSingle(),
+    );
+    expect(salsa!.nomorWa, '6281234567890');
+  });
+
   testWidgets('tombol tema mengganti ke mode gelap', (tester) async {
     await buka(tester);
     expect(Theme.of(tester.element(find.text('Kas XII IPA 2'))).brightness, Brightness.light);

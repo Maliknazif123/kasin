@@ -28,6 +28,9 @@ class Anggota extends Table {
 
   /// Id akun anggota di Firebase kalau dia sudah gabung lewat aplikasi.
   TextColumn get akun => text().nullable()();
+
+  /// Nomor WhatsApp anggota (opsional), supaya tagihan langsung ke chat dia.
+  TextColumn get nomorWa => text().nullable()();
 }
 
 /// Satu catatan uang masuk atau keluar dari kas.

@@ -17,10 +17,10 @@ anggota bisa gabung dari HP mereka sendiri. Tersedia mode terang dan gelap.
 
 - **Beranda**: total kas, progres target (misalnya study tour), jumlah yang belum
   bayar periode ini, streak periode lunas berturut-turut, dan transaksi terbaru.
-- **Anggota**: ketuk nama untuk tandai lunas/batal, geser ke periode lain,
+- **Anggota**: ketuk nama untuk tandai lunas/batal, geser ke periode lain, simpan nomor WA supaya tagihan langsung ke chat orangnya, dan kirim tagihan grup langsung ke grup WA,
   tagih per orang atau kirim pesan tagihan grup lewat WhatsApp.
 - **Catat (+)**: pengeluaran atau pemasukan lain. Hapus bisa dibatalkan.
-- **Rekap**: kartu "Kas Wrapped" per bulan, siap di-screenshot atau dibagikan.
+- **Rekap**: kartu "Kas Wrapped" per bulan, dibagikan sebagai gambar plus teks.
 - **Arisan**: kocok pemenang dengan animasi, giliran otomatis (yang sudah dapat
   tidak ikut dikocok lagi), umumkan pemenang lewat WhatsApp.
 - **Laporan PDF** bulanan untuk dibagikan ke anggota atau wali kelas.

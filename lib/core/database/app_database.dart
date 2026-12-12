@@ -31,7 +31,7 @@ class AppDatabase extends _$AppDatabase {
   /// 2 = tambah tabel undian (arisan)
   /// 3 = anggota: kolom avatar dan akun (grup online)
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -41,6 +41,9 @@ class AppDatabase extends _$AppDatabase {
       if (dari < 3) {
         await m.addColumn(anggota, anggota.avatar);
         await m.addColumn(anggota, anggota.akun);
+      }
+      if (dari < 4) {
+        await m.addColumn(anggota, anggota.nomorWa);
       }
     },
     beforeOpen: (details) async {
