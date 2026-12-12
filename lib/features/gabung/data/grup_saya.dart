@@ -1,0 +1,65 @@
+// Data grup yang dilihat anggota: ringkasan, akunnya sendiri, dan pengajuan bayarnya.
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../grup_online/domain/pengajuan.dart';
+import '../domain/ringkasan_grup.dart';
+import 'gabung_repository.dart';
+
+class DataGrupSaya {
+  const DataGrupSaya({
+    required this.kode,
+    required this.ringkasan,
+    required this.akun,
+    required this.pengajuan,
+    this.offline = false,
+  });
+  final String kode;
+  final RingkasanGrup ringkasan;
+  final AkunAnggota? akun;
+  final List<Pengajuan> pengajuan;
+
+  /// True kalau gagal terhubung dan yang tampil adalah data tersimpan.
+  final bool offline;
+
+  AnggotaRingkas? get saya => ringkasan.cariAnggota(akun?.anggotaId);
+
+  /// Periode yang belum lunas dan belum diajukan (bisa dipilih saat "Aku sudah bayar").
+  List<int> get periodeBisaDiajukan {
+    final s = saya;
+    if (s == null) return const [];
+    final diajukan = {
+      for (final p in pengajuan)
+        if (p.status == StatusPengajuan.menunggu) p.periode,
+    };
+    return [
+      for (var i = 0; i < s.iuran.length && i < ringkasan.kunciPeriode.length; i++)
+        if (s.iuran[i] == false && !diajukan.contains(ringkasan.kunciPeriode[i])) i,
+    ];
+  }
+}
+
+class GrupSaya extends AsyncNotifier<DataGrupSaya?> {
+  @override
+  Future<DataGrupSaya?> build() async {
+    final repo = ref.read(gabungRepositoryProvider);
+    final kode = await repo.kode();
+    if (kode == null) return null;
+    try {
+      final ringkasan = await repo.ambilGrup(kode, simpan: true);
+      final akun = await repo.akunSaya(kode);
+      final pengajuan = await repo.pengajuanSaya(kode);
+      return DataGrupSaya(kode: kode, ringkasan: ringkasan, akun: akun, pengajuan: pengajuan);
+    } catch (e) {
+      final cache = await repo.cache();
+      if (cache == null) rethrow;
+      return DataGrupSaya(kode: kode, ringkasan: cache, akun: null, pengajuan: const [], offline: true);
+    }
+  }
+
+  Future<void> segarkan() async {
+    state = await AsyncValue.guard(build);
+  }
+}
+
+final grupSayaProvider = AsyncNotifierProvider<GrupSaya, DataGrupSaya?>(GrupSaya.new);

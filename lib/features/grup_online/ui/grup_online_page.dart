@@ -1,0 +1,249 @@
+// Grup online (bendahara): aktifkan, kirim undangan ke WA, lihat siapa yang sudah gabung.
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../../../core/format/tanggal.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/avatar_anggota.dart';
+import '../../../core/widgets/kartu_tebal.dart';
+import '../../anggota/data/anggota_repository.dart';
+import '../../pengaturan/data/pengaturan_repository.dart';
+import '../data/grup_online_repository.dart';
+import '../data/sinkron_grup.dart';
+import '../domain/ringkasan_online.dart';
+import 'konfirmasi_page.dart';
+
+class GrupOnlinePage extends ConsumerStatefulWidget {
+  const GrupOnlinePage({super.key});
+
+  @override
+  ConsumerState<GrupOnlinePage> createState() => _GrupOnlinePageState();
+}
+
+class _GrupOnlinePageState extends ConsumerState<GrupOnlinePage> {
+  bool _sibuk = false;
+
+  void _pesan(String teks) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(teks)));
+  }
+
+  Future<void> _jalankan(Future<void> Function() kerja, String berhasil) async {
+    setState(() => _sibuk = true);
+    try {
+      await kerja();
+      if (mounted) _pesan(berhasil);
+    } catch (e) {
+      if (mounted) _pesan('$e');
+    } finally {
+      if (mounted) setState(() => _sibuk = false);
+    }
+  }
+
+  Future<void> _matikan() async {
+    final yakin = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Matikan grup online?'),
+        content: const Text(
+          'Data di server dihapus, link lama tidak bisa dibuka, dan anggota keluar dari grup online. '
+          'Data kas di HP ini tetap aman.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Batal')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Matikan')),
+        ],
+      ),
+    );
+    if (yakin == true) await _jalankan(() => ref.read(grupOnlineRepositoryProvider).matikan(), 'Grup online dimatikan');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final kode = ref.watch(kodeGrupProvider).value;
+    final terakhir = DateTime.tryParse(ref.watch(terakhirUnggahProvider).value ?? '');
+    final grup = ref.watch(grupProvider).value;
+    final anggota = ref.watch(anggotaProvider).value ?? const [];
+    final sinkron = ref.watch(sinkronGrupProvider);
+    final teks = Theme.of(context).textTheme;
+    final gabung = anggota.where((a) => a.akun != null).toList();
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Grup online')),
+      body: RefreshIndicator(
+        onRefresh: () => ref.read(sinkronGrupProvider.notifier).segarkan(),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          children: [
+            if (kode == null)
+              KartuTebal(
+                warna: warnaLangit,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Biar anggota ikut pakai KASIN',
+                      style: teks.titleLarge?.copyWith(color: warnaHitam, fontFamily: fontJudul, fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      '• Kirim link undangan ke grup WA, anggota gabung sendiri dari HP-nya.\n'
+                      '• Anggota bisa lihat siapa yang sudah bayar dan uang kas dipakai buat apa.\n'
+                      '• Anggota tekan "Aku sudah bayar" + foto bukti, kamu tinggal konfirmasi.',
+                      style: TextStyle(color: warnaHitam, height: 1.5),
+                    ),
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: warnaHitam,
+                          foregroundColor: Colors.white,
+                          textStyle: const TextStyle(fontFamily: fontTeks, fontWeight: FontWeight.w700),
+                        ),
+                        onPressed: _sibuk || grup == null
+                            ? null
+                            : () => _jalankan(() => ref.read(sinkronGrupProvider.notifier).unggah(), 'Grup online aktif!'),
+                        icon: const Icon(Icons.wifi_tethering),
+                        label: Text(_sibuk ? 'Menyiapkan...' : 'Aktifkan grup online'),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else ...[
+              KartuTebal(
+                warna: warnaLime,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Kode grup', style: TextStyle(color: warnaHitam)),
+                    SelectableText(
+                      kode,
+                      style: teks.headlineMedium?.copyWith(color: warnaHitam, fontFamily: fontJudul, fontWeight: FontWeight.w700, letterSpacing: 1),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(linkLaporan(kode), style: const TextStyle(color: warnaHitam, fontSize: 13)),
+                    if (terakhir != null)
+                      Text(
+                        'Sinkron terakhir ${tanggalPendek(terakhir)}, ${terakhir.hour.toString().padLeft(2, '0')}.${terakhir.minute.toString().padLeft(2, '0')}',
+                        style: const TextStyle(color: warnaHitam, fontSize: 13),
+                      ),
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: warnaHitam,
+                          foregroundColor: Colors.white,
+                          textStyle: const TextStyle(fontFamily: fontTeks, fontWeight: FontWeight.w700),
+                        ),
+                        onPressed: () => SharePlus.instance.share(ShareParams(text: pesanUndangan(grup?.nama ?? '', kode))),
+                        icon: const Icon(Icons.send),
+                        label: const Text('Kirim undangan ke WhatsApp'),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(foregroundColor: warnaHitam, side: const BorderSide(color: warnaHitam, width: 2)),
+                            onPressed: () async {
+                              await Clipboard.setData(ClipboardData(text: linkLaporan(kode)));
+                              if (mounted) _pesan('Link disalin');
+                            },
+                            child: const Text('Salin link'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(foregroundColor: warnaHitam, side: const BorderSide(color: warnaHitam, width: 2)),
+                            onPressed: () async {
+                              await Clipboard.setData(ClipboardData(text: kode));
+                              if (mounted) _pesan('Kode disalin');
+                            },
+                            child: const Text('Salin kode'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              KartuTebal(
+                padding: EdgeInsets.zero,
+                child: ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  leading: Badge(
+                    isLabelVisible: sinkron.menunggu.isNotEmpty,
+                    label: Text('${sinkron.menunggu.length}'),
+                    child: const Icon(Icons.fact_check_outlined),
+                  ),
+                  title: const Text('Konfirmasi pembayaran', style: TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: Text(sinkron.menunggu.isEmpty ? 'Belum ada yang menunggu' : '${sinkron.menunggu.length} menunggu dicek'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const KonfirmasiPage())),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(child: Text('Sudah gabung (${gabung.length}/${anggota.length})', style: teks.titleLarge)),
+                  if (sinkron.sibuk) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (gabung.isEmpty)
+                Text('Belum ada. Kirim undangannya dulu, lalu tarik layar ke bawah untuk cek.', style: TextStyle(color: context.gaya.redup))
+              else
+                KartuTebal(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Column(
+                    children: [
+                      for (final a in gabung)
+                        ListTile(
+                          leading: AvatarAnggota(nama: a.nama, warna: Color(a.warna), avatar: a.avatar),
+                          title: Text(a.nama),
+                          trailing: IconButton(
+                            tooltip: 'Keluarkan dari grup online',
+                            icon: const Icon(Icons.person_remove_outlined),
+                            onPressed: () => _jalankan(
+                              () => ref.read(grupOnlineRepositoryProvider).putuskan(a),
+                              '${a.nama} dikeluarkan dari grup online',
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              if (sinkron.galat != null) ...[
+                const SizedBox(height: 10),
+                Text(sinkron.galat!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              ],
+              const SizedBox(height: 20),
+              Text(
+                'Data di HP ini otomatis dikirim ulang setiap ada perubahan. Yang terlihat anggota: nama grup, nama & '
+                'avatar anggota, status iuran 4 periode terakhir, saldo, dan 20 transaksi terbaru.',
+                style: TextStyle(color: context.gaya.redup, height: 1.4, fontSize: 13),
+              ),
+              const SizedBox(height: 12),
+              TextButton.icon(
+                onPressed: _sibuk ? null : _matikan,
+                icon: const Icon(Icons.link_off),
+                label: const Text('Matikan grup online'),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}

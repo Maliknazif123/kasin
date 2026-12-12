@@ -14,7 +14,7 @@ class AnggotaRepository {
       (_db.select(_db.anggota)..orderBy([(a) => OrderingTerm.asc(a.urutan), (a) => OrderingTerm.asc(a.id)])).watch();
 
   /// Tambah anggota. [sejak] = kunci periode pertama dia wajib bayar.
-  Future<int> tambah(String nama, {required String sejak}) async {
+  Future<int> tambah(String nama, {required String sejak, String? avatar, String? akun}) async {
     final jumlah = await _db.anggota.count().getSingle();
     return _db
         .into(_db.anggota)
@@ -24,12 +24,23 @@ class AnggotaRepository {
             warna: warnaAvatar[jumlah % warnaAvatar.length].toARGB32(),
             urutan: Value(jumlah),
             sejak: sejak,
+            avatar: Value(avatar),
+            akun: Value(akun),
           ),
         );
   }
 
   Future<void> ubahNama(int id, String nama) =>
       (_db.update(_db.anggota)..where((a) => a.id.equals(id))).write(AnggotaCompanion(nama: Value(nama.trim())));
+
+  Future<void> ubahAvatar(int id, String? avatar) =>
+      (_db.update(_db.anggota)..where((a) => a.id.equals(id))).write(AnggotaCompanion(avatar: Value(avatar)));
+
+  /// Tandai anggota [id] sudah gabung lewat aplikasi dengan akun [akun].
+  Future<void> hubungkanAkun(int id, String? akun, {String? avatar}) =>
+      (_db.update(_db.anggota)..where((a) => a.id.equals(id))).write(
+        AnggotaCompanion(akun: Value(akun), avatar: avatar == null ? const Value.absent() : Value(avatar)),
+      );
 
   /// Hapus anggota. Iurannya tetap tercatat sebagai pemasukan.
   Future<void> hapus(int id) => (_db.delete(_db.anggota)..where((a) => a.id.equals(id))).go();

@@ -1,0 +1,106 @@
+// Sinkron otomatis untuk bendahara.
+//
+// - Setiap ada perubahan (bayar, catat, anggota baru) ringkasan diunggah ulang
+//   beberapa detik kemudian, jadi anggota selalu lihat data terbaru.
+// - Saat aplikasi dibuka atau kembali dari latar belakang, anggota baru dan
+//   pengajuan bayar ditarik dari server.
+
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/providers.dart';
+import '../../anggota/data/anggota_repository.dart';
+import '../../iuran/domain/periode.dart';
+import '../../pengaturan/data/pengaturan_repository.dart';
+import '../../transaksi/data/transaksi_repository.dart';
+import '../domain/pengajuan.dart';
+import '../domain/ringkasan_online.dart';
+import 'grup_online_repository.dart';
+
+class StatusSinkron {
+  const StatusSinkron({this.sibuk = false, this.menunggu = const [], this.galat});
+  final bool sibuk;
+  final List<Pengajuan> menunggu;
+  final String? galat;
+
+  StatusSinkron salin({bool? sibuk, List<Pengajuan>? menunggu, String? galat, bool hapusGalat = false}) => StatusSinkron(
+    sibuk: sibuk ?? this.sibuk,
+    menunggu: menunggu ?? this.menunggu,
+    galat: hapusGalat ? null : (galat ?? this.galat),
+  );
+}
+
+class SinkronGrup extends Notifier<StatusSinkron> {
+  Timer? _tunda;
+
+  @override
+  StatusSinkron build() {
+    // Data berubah → unggah ulang (ditunda sebentar supaya tidak berkali-kali).
+    void jadwalkan(Object? _, Object? _) => _jadwalUnggah();
+    ref.listen(transaksiProvider, jadwalkan);
+    ref.listen(anggotaProvider, jadwalkan);
+    ref.listen(grupProvider, jadwalkan);
+    ref.onDispose(() => _tunda?.cancel());
+    return const StatusSinkron();
+  }
+
+  Future<String?> _kode() => ref.read(grupOnlineRepositoryProvider).kode();
+
+  Future<void> _jadwalUnggah() async {
+    if (await _kode() == null) return;
+    _tunda?.cancel();
+    _tunda = Timer(const Duration(seconds: 3), () => unggah().then((_) {}, onError: (_) {}));
+  }
+
+  /// Unggah ringkasan sekarang. Melempar GagalOnline kalau gagal.
+  Future<String> unggah() async {
+    final grup = ref.read(grupProvider).value;
+    if (grup == null) throw StateError('Grup belum diisi');
+    final sekarang = ref.read(jamProvider)();
+    final ringkasan = buatRingkasanOnline(
+      grup: grup,
+      anggota: await ref.read(anggotaRepositoryProvider).pantauSemua().first,
+      semua: await ref.read(transaksiRepositoryProvider).pantauSemua().first,
+      sekarang: sekarang,
+    );
+    return ref.read(grupOnlineRepositoryProvider).unggah(ringkasan, sekarang);
+  }
+
+  /// Tarik anggota baru & pengajuan bayar. Aman dipanggil kapan saja.
+  Future<void> segarkan() async {
+    if (await _kode() == null || state.sibuk) return;
+    state = state.salin(sibuk: true, hapusGalat: true);
+    try {
+      final grup = ref.read(grupProvider).value;
+      final repo = ref.read(grupOnlineRepositoryProvider);
+      if (grup != null) {
+        final berubah = await repo.tarikAnggota(
+          lokal: await ref.read(anggotaRepositoryProvider).pantauSemua().first,
+          sejakBaru: kunciPeriode(ref.read(jamProvider)(), grup.periode),
+        );
+        if (berubah) await unggah();
+      }
+      state = state.salin(sibuk: false, menunggu: await repo.pengajuanMenunggu());
+    } catch (e) {
+      state = state.salin(sibuk: false, galat: '$e');
+    }
+  }
+
+  Future<void> terima(Pengajuan p) async {
+    final grup = ref.read(grupProvider).value!;
+    final anggota = (await ref.read(anggotaRepositoryProvider).pantauSemua().first).where((a) => a.id == p.anggotaId);
+    if (anggota.isEmpty) throw StateError('Anggota sudah dihapus dari daftar');
+    await ref
+        .read(grupOnlineRepositoryProvider)
+        .terima(p, anggota: anggota.first, jenis: grup.periode, sekarang: ref.read(jamProvider)());
+    state = state.salin(menunggu: [...state.menunggu]..removeWhere((x) => x.id == p.id));
+  }
+
+  Future<void> tolak(Pengajuan p, String alasan) async {
+    await ref.read(grupOnlineRepositoryProvider).tolak(p, alasan);
+    state = state.salin(menunggu: [...state.menunggu]..removeWhere((x) => x.id == p.id));
+  }
+}
+
+final sinkronGrupProvider = NotifierProvider<SinkronGrup, StatusSinkron>(SinkronGrup.new);

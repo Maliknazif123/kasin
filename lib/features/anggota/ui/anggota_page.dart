@@ -20,6 +20,7 @@ import '../../iuran/domain/periode.dart';
 import '../../pengaturan/data/pengaturan_repository.dart';
 import '../../tagih/domain/pesan_tagih.dart';
 import '../../transaksi/data/transaksi_repository.dart';
+import '../../avatar/ui/editor_avatar_page.dart';
 import '../data/anggota_repository.dart';
 
 class AnggotaPage extends ConsumerStatefulWidget {
@@ -65,6 +66,8 @@ class _AnggotaPageState extends ConsumerState<AnggotaPage> {
     _info('$nama ditambahkan');
   }
 
+  static const _kunciAvatar = '\u0000avatar';
+
   Future<void> _ubahNama(AnggotaData a) async {
     final c = TextEditingController(text: a.nama);
     final baru = await showDialog<String>(
@@ -79,12 +82,19 @@ class _AnggotaPageState extends ConsumerState<AnggotaPage> {
           onSubmitted: (v) => Navigator.pop(context, v),
         ),
         actions: [
+          TextButton(onPressed: () => Navigator.pop(context, _kunciAvatar), child: const Text('Ubah avatar')),
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal')),
           FilledButton(onPressed: () => Navigator.pop(context, c.text), child: const Text('Simpan')),
         ],
       ),
     );
     c.dispose();
+    if (baru == _kunciAvatar) {
+      if (!mounted) return;
+      final avatar = await bukaEditorAvatar(context, awal: a.avatar, judul: 'Avatar ${a.nama}');
+      if (avatar != null) await ref.read(anggotaRepositoryProvider).ubahAvatar(a.id, avatar);
+      return;
+    }
     if (baru != null && baru.trim().isNotEmpty) await ref.read(anggotaRepositoryProvider).ubahNama(a.id, baru);
   }
 
@@ -341,7 +351,7 @@ class _BarisAnggota extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
             child: Row(
               children: [
-                AvatarAnggota(nama: anggota.nama, warna: Color(anggota.warna)),
+                AvatarAnggota(nama: anggota.nama, warna: Color(anggota.warna), avatar: anggota.avatar),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(

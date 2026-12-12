@@ -46,7 +46,21 @@ void main() {
   testWidgets('pengguna baru melihat layar mulai', (tester) async {
     await buka(tester, contoh: false);
     expect(find.text('Kas grup tanpa drama.'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Coba dulu pakai data contoh'), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Aku anggota, mau gabung grup'), findsOneWidget);
     expect(find.text('Coba dulu pakai data contoh'), findsOneWidget);
+  });
+
+  testWidgets('anggota membuka layar gabung grup dari layar mulai', (tester) async {
+    await buka(tester, contoh: false);
+    await tester.scrollUntilVisible(find.text('Coba dulu pakai data contoh'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Aku anggota, mau gabung grup'));
+    await tester.pumpAndSettle();
+    expect(find.text('Gabung grup'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'halo!');
+    await tester.tap(find.text('Cari grup'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('12 huruf/angka'), findsOneWidget);
   });
 
   testWidgets('beranda menampilkan saldo, yang belum bayar, dan streak', (tester) async {

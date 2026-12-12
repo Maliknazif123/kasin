@@ -1,7 +1,10 @@
 // Isi laporan yang diunggah ke Firebase dan dibaca halaman web anggota.
 // Sengaja ringkas: hanya yang perlu dilihat anggota, tanpa nomor HP.
 
+import 'dart:convert';
 import 'dart:math';
+
+import '../../avatar/domain/avatar.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../beranda/domain/statistik.dart';
@@ -12,6 +15,25 @@ import '../../pengaturan/data/pengaturan_repository.dart';
 const alamatHalamanLaporan = 'https://maliknazif123.github.io/kasin/laporan/';
 
 String linkLaporan(String kode) => '$alamatHalamanLaporan?k=$kode';
+
+/// Tautan yang membuka aplikasi langsung ke layar gabung (dipakai halaman web).
+String tautanAplikasi(String kode) => 'kasin://gabung?k=$kode';
+
+/// Ambil kode grup dari teks: bisa kode saja, link halaman, atau tautan aplikasi.
+String? bacaKodeGrup(String teks) {
+  final t = teks.trim();
+  final dariLink = RegExp(r'[?&]k=([a-z0-9]{6,40})').firstMatch(t);
+  if (dariLink != null) return dariLink.group(1);
+  final polos = t.toLowerCase().replaceAll(RegExp(r'[\s-]'), '');
+  return RegExp(r'^[a-z0-9]{6,40}$').hasMatch(polos) ? polos : null;
+}
+
+/// Pesan undangan untuk dikirim ke grup WhatsApp.
+String pesanUndangan(String namaGrup, String kode) =>
+    'Yuk gabung grup kas *$namaGrup* di aplikasi KASIN 👋\n'
+    'Cek siapa yang sudah bayar, lihat uang kas dipakai buat apa, dan konfirmasi bayar dari HP sendiri.\n\n'
+    '${linkLaporan(kode)}\n\n'
+    'Atau buka KASIN → Gabung grup → masukkan kode: *$kode*';
 
 /// Kode acak 12 huruf/angka. Susah ditebak, jadi hanya yang punya link bisa membuka.
 String buatKodeLaporan([Random? acak]) {
@@ -57,11 +79,16 @@ Map<String, Object?> buatRingkasanOnline({
     'belumBayar': belum,
     'streak': hitungStreak(anggota, semua, jenis, sekarang),
     'labelPeriode': [for (final k in periode) labelPeriode(k, jenis)],
+    'kunciPeriode': periode,
     'anggota': [
       for (final a in anggota)
         {
+          'id': a.id,
           'nama': a.nama,
           'warna': a.warna,
+          'avatar': a.avatar,
+          if (Avatar.dariKode(a.avatar) case final av?) 'svg': avatarSvg(av),
+          'gabung': a.akun != null,
           // 1 lunas, 0 belum, null belum wajib (anggota baru).
           'iuran': [
             for (final k in periode)
@@ -83,3 +110,5 @@ Map<String, Object?> buatRingkasanOnline({
     'diperbarui': sekarang.toUtc().toIso8601String(),
   };
 }
+
+String jsonRingkasan(Map<String, Object?> r) => jsonEncode(r);

@@ -1,0 +1,114 @@
+// Sisi anggota: gabung ke grup bendahara, lihat ringkasan, kirim konfirmasi bayar.
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/online/firebase_rest.dart';
+import '../../grup_online/domain/pengajuan.dart';
+import '../../pengaturan/data/pengaturan_repository.dart';
+import '../domain/ringkasan_grup.dart';
+
+class GabungRepository {
+  GabungRepository(this._fb, this._pengaturan);
+  final FirebaseRest _fb;
+  final PengaturanRepository _pengaturan;
+
+  static const kunciPeran = 'peran';
+  static const kunciKode = 'gabung_kode';
+  static const kunciCache = 'gabung_cache';
+
+  Stream<String?> pantauPeran() => _pengaturan.pantau(kunciPeran);
+  Stream<String?> pantauKode() => _pengaturan.pantau(kunciKode);
+  Future<String?> kode() => _pengaturan.baca(kunciKode);
+  Future<String?> uid() => _fb.uidTersimpan();
+
+  /// Ringkasan terakhir yang tersimpan di HP (supaya tetap tampil saat offline).
+  Future<RingkasanGrup?> cache() async {
+    final teks = await _pengaturan.baca(kunciCache);
+    return teks == null ? null : RingkasanGrup.dariJson(teks);
+  }
+
+  /// Baca ringkasan grup dari server. Tidak perlu login.
+  Future<RingkasanGrup> ambilGrup(String kode, {bool simpan = false}) async {
+    final d = await _fb.ambil('laporan/$kode', login: false);
+    final isi = d?.data['isi'];
+    if (isi is! String) throw GagalOnline('Grup tidak ditemukan. Cek lagi kodenya atau minta link baru.', kode: 404);
+    if (simpan) await _pengaturan.simpan(kunciCache, isi);
+    return RingkasanGrup.dariJson(isi);
+  }
+
+  Future<AkunAnggota?> akunSaya(String kode) async {
+    final masuk = await _fb.masuk();
+    final d = await _fb.ambil('laporan/$kode/anggota/${masuk.uid}');
+    return d == null ? null : AkunAnggota.dariData(d.id, d.data);
+  }
+
+  /// Gabung sebagai anggota [anggotaId] (nama yang sudah ada di daftar), atau
+  /// daftar dengan nama baru (anggotaId null) yang nanti otomatis ditambahkan
+  /// oleh aplikasi bendahara.
+  Future<void> gabung(String kode, {int? anggotaId, required String nama, required String avatar, required DateTime sekarang}) async {
+    final masuk = await _fb.masuk();
+    await _fb.tulis('laporan/$kode/anggota/${masuk.uid}', {
+      'anggotaId': anggotaId,
+      'nama': nama.trim(),
+      'avatar': avatar,
+      'diperbarui': sekarang,
+    });
+    await _pengaturan.simpan(kunciKode, kode);
+    await _pengaturan.simpan(kunciPeran, 'anggota');
+  }
+
+  Future<void> ubahAvatar(String kode, String avatar, DateTime sekarang) async {
+    final masuk = await _fb.masuk();
+    await _fb.ubah('laporan/$kode/anggota/${masuk.uid}', {'avatar': avatar, 'diperbarui': sekarang});
+  }
+
+  Future<void> kirimBayar(
+    String kode, {
+    required int anggotaId,
+    required String periode,
+    required int nominal,
+    required String catatan,
+    required String bukti,
+    required DateTime sekarang,
+  }) async {
+    final masuk = await _fb.masuk();
+    await _fb.tambah('laporan/$kode/bayar', {
+      'uid': masuk.uid,
+      'anggotaId': anggotaId,
+      'periode': periode,
+      'nominal': nominal,
+      'catatan': catatan.trim(),
+      'bukti': bukti,
+      'status': StatusPengajuan.menunggu.name,
+      'alasan': '',
+      'dibuat': sekarang,
+    });
+  }
+
+  Future<List<Pengajuan>> pengajuanSaya(String kode) async {
+    final masuk = await _fb.masuk();
+    return [
+      for (final d in await _fb.cari('laporan/$kode', 'bayar', 'uid', masuk.uid)) Pengajuan.dariData(d.id, d.data),
+    ]..sort((a, b) => b.dibuat.compareTo(a.dibuat));
+  }
+
+  Future<void> batalkan(String kode, String id) => _fb.hapus('laporan/$kode/bayar/$id');
+
+  /// Keluar dari grup. Akun anonim tetap ada supaya bisa gabung lagi.
+  Future<void> keluar() async {
+    final kode = await _pengaturan.baca(kunciKode);
+    if (kode != null) {
+      final masuk = await _fb.masuk();
+      await _fb.hapus('laporan/$kode/anggota/${masuk.uid}');
+    }
+    await _pengaturan.hapus(kunciKode);
+    await _pengaturan.hapus(kunciCache);
+    await _pengaturan.hapus(kunciPeran);
+  }
+}
+
+final gabungRepositoryProvider = Provider(
+  (ref) => GabungRepository(ref.watch(firebaseRestProvider), ref.watch(pengaturanRepositoryProvider)),
+);
+
+final peranProvider = StreamProvider<String?>((ref) => ref.watch(gabungRepositoryProvider).pantauPeran());

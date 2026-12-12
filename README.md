@@ -3,7 +3,8 @@
 Aplikasi Android untuk bendahara kas grup (kelas, arisan, komunitas, kantor).
 Tandai siapa yang sudah bayar iuran, catat pengeluaran, tagih lewat WhatsApp,
 dan bagikan rekap bulanan ala "Wrapped". Semua data tersimpan di HP
-(tanpa login). Server hanya dipakai kalau bendahara menyalakan link laporan online. Tersedia mode terang dan gelap.
+(tanpa login). Server hanya dipakai kalau bendahara menyalakan grup online, supaya
+anggota bisa gabung dari HP mereka sendiri. Tersedia mode terang dan gelap.
 
 ## Fitur
 
@@ -17,8 +18,15 @@ dan bagikan rekap bulanan ala "Wrapped". Semua data tersimpan di HP
   tidak ikut dikocok lagi), umumkan pemenang lewat WhatsApp.
 - **Laporan PDF** bulanan untuk dibagikan ke anggota atau wali kelas.
 - **Ekspor Excel** (sheet Transaksi, Iuran, Ringkasan).
-- **Laporan online**: satu link untuk anggota cek saldo, status iuran, dan transaksi
-  terbaru lewat browser (Firebase Firestore paket gratis + GitHub Pages).
+- **Grup online**: bendahara kirim link/kode undangan ke WhatsApp. Anggota install
+  KASIN, gabung sendiri (pilih namanya atau daftar baru), lalu bisa lihat status iuran,
+  saldo, dan uang kas dipakai buat apa. Data tersinkron otomatis.
+- **"Aku sudah bayar"**: anggota kirim pengajuan + foto bukti transfer, bendahara
+  tinggal tekan Terima atau Tolak. Yang diterima langsung tercatat lunas.
+- **Avatar Gen Z**: rakit karakter sendiri (kulit, rambut/hijab, baju, kacamata,
+  headphone, topi, kamera, gitar mini, dll).
+- **Laporan web**: link yang sama bisa dibuka di browser tanpa install aplikasi
+  (Firebase Firestore paket gratis + GitHub Pages).
 - **Backup & pulihkan** semua data ke satu file `.json`, cocok saat ganti HP.
 - **Lainnya**: mode tampilan Otomatis/Terang/Gelap, ubah info grup, hapus data.
 - Ikon aplikasi sendiri (dibuat dengan `flutter_launcher_icons`).
@@ -40,14 +48,21 @@ Selama `flutter run` berjalan, tekan `r` untuk *hot reload* dan `q` untuk berhen
 
 Mau coba cepat? Di layar pertama tekan **Coba dulu pakai data contoh**.
 
-## Laporan online (Firebase)
+## Grup online (Firebase)
 
-- Project Firebase `kasin-391db`, paket **Spark (gratis)**. Jangan upgrade ke Blaze.
-- Aplikasi memakai REST API Firebase (tanpa plugin native): masuk anonim, lalu menulis
-  dokumen `laporan/{kode}` berisi ringkasan JSON. Kode ada di
-  `lib/features/laporan_online/`.
-- Aturan keamanan ada di [firebase/firestore.rules](firebase/firestore.rules):
-  siapa pun yang punya link bisa membaca satu laporan, hanya HP pemilik yang bisa menulis.
+- Project Firebase `kasin-391db`, paket **Spark (gratis)**. Jangan upgrade ke Blaze
+  (karena itu foto bukti dikompres dan disimpan di Firestore, bukan Storage).
+- Aplikasi memakai REST API Firebase (tanpa plugin native) dan masuk anonim.
+  Kode ada di `lib/core/online/`, `lib/features/grup_online/` (sisi bendahara) dan
+  `lib/features/gabung/` (sisi anggota).
+- Data di Firestore:
+  - `laporan/{kode}`: ringkasan grup (JSON), hanya HP bendahara yang bisa menulis.
+  - `laporan/{kode}/anggota/{uid}`: akun anggota yang gabung (nama, avatar).
+  - `laporan/{kode}/bayar/{id}`: pengajuan "sudah bayar" + bukti, status diubah bendahara.
+- Aturan keamanan ada di [firebase/firestore.rules](firebase/firestore.rules).
+  Setelah mengubahnya, salin ke Firebase console → Firestore → Rules → Publish.
+- Link undangan `https://maliknazif123.github.io/kasin/laporan/?k=KODE` membuka
+  aplikasi lewat `kasin://gabung?k=KODE` (Android), atau tampil sebagai halaman web.
 - Halaman untuk anggota: [docs/laporan/index.html](docs/laporan/index.html), di-host di
   GitHub Pages (Settings → Pages → Deploy from a branch → `main` / `docs`).
 
@@ -81,6 +96,9 @@ lib/
     rekap/               Kas Wrapped bulanan
     pengaturan/          Tema dan info grup
     perkenalan/          Layar mulai & data contoh
+    avatar/              Avatar rakitan & editornya
+    grup_online/         Undangan, sinkron, konfirmasi bayar (bendahara)
+    gabung/              Gabung grup & tampilan anggota
 test/                    Tes otomatis
 ```
 

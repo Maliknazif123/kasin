@@ -11,6 +11,8 @@ import '../../../core/widgets/kartu_tebal.dart';
 import '../../../core/widgets/kosong.dart';
 import '../../../core/widgets/tombol_tema.dart';
 import '../../anggota/data/anggota_repository.dart';
+import '../../grup_online/data/sinkron_grup.dart';
+import '../../grup_online/ui/konfirmasi_page.dart';
 import '../../iuran/domain/periode.dart';
 import '../../pengaturan/data/pengaturan_repository.dart';
 import '../../transaksi/data/transaksi_repository.dart';
@@ -37,6 +39,7 @@ class BerandaPage extends ConsumerWidget {
     final streak = hitungStreak(anggota, semua, grup.periode, sekarang);
     final persen = persenTarget(saldo, grup.target);
     final teks = Theme.of(context).textTheme;
+    final menunggu = ref.watch(sinkronGrupProvider).menunggu.length;
 
     final (status, latarStatus, teksStatus) = saldo < 0
         ? ('MINUS', warnaOranye, warnaHitam)
@@ -63,6 +66,26 @@ class BerandaPage extends ConsumerWidget {
                 const TombolTema(),
               ],
             ),
+            if (menunggu > 0) ...[
+              const SizedBox(height: 16),
+              KartuTebal(
+                warna: warnaKuning,
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const KonfirmasiPage())),
+                child: Row(
+                  children: [
+                    const Icon(Icons.notifications_active_outlined, color: warnaHitam),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        '$menunggu pembayaran menunggu konfirmasi',
+                        style: const TextStyle(color: warnaHitam, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right, color: warnaHitam),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             KartuTebal(
               warna: warnaLime,

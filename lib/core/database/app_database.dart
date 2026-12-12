@@ -29,14 +29,19 @@ class AppDatabase extends _$AppDatabase {
   /// Riwayat versi:
   /// 1 = awal (anggota, transaksi, pengaturan)
   /// 2 = tambah tabel undian (arisan)
+  /// 3 = anggota: kolom avatar dan akun (grup online)
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
     onUpgrade: (m, dari, ke) async {
       if (dari < 2) await m.createTable(undian);
+      if (dari < 3) {
+        await m.addColumn(anggota, anggota.avatar);
+        await m.addColumn(anggota, anggota.akun);
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');

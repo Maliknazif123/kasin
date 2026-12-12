@@ -1,17 +1,36 @@
 rules_version = '2';
-// Aturan Firestore project kasin-391db (sudah dipasang di Firebase Console).
-// Satu dokumen laporan/{kode} per grup:
-// - siapa pun yang tahu kodenya boleh membaca dokumen itu (link laporan),
-// - tidak ada yang bisa melihat daftar semua laporan,
-// - hanya pemilik (akun anonim di HP bendahara) yang boleh menulis atau menghapus.
+// Aturan Firestore project kasin-391db (dipasang di Firebase Console).
+//
+// laporan/{kode}             ringkasan grup, ditulis HP bendahara (pemilik).
+//                            Siapa pun yang tahu kodenya boleh membaca (link undangan).
+// laporan/{kode}/anggota/{uid}  akun anggota yang gabung (ditulis anggota sendiri).
+// laporan/{kode}/bayar/{id}     pengajuan "Aku sudah bayar" + foto bukti kecil.
 service cloud.firestore {
   match /databases/{database}/documents {
     match /laporan/{kode} {
+      function pemilik() {
+        return request.auth != null && get(/databases/$(database)/documents/laporan/$(kode)).data.pemilik == request.auth.uid;
+      }
       allow get: if true;
       allow list: if false;
-      allow create: if request.auth != null && request.resource.data.pemilik == request.auth.uid && request.resource.data.isi.size() < 300000;
-      allow update: if request.auth != null && resource.data.pemilik == request.auth.uid && request.resource.data.pemilik == request.auth.uid && request.resource.data.isi.size() < 300000;
+      allow create: if request.auth != null && request.resource.data.pemilik == request.auth.uid && request.resource.data.isi.size() < 600000;
+      allow update: if request.auth != null && resource.data.pemilik == request.auth.uid && request.resource.data.pemilik == request.auth.uid && request.resource.data.isi.size() < 600000;
       allow delete: if request.auth != null && resource.data.pemilik == request.auth.uid;
+
+      match /anggota/{uid} {
+        allow get: if request.auth != null && (request.auth.uid == uid || pemilik());
+        allow list: if pemilik();
+        allow create, update: if request.auth != null && request.auth.uid == uid && request.resource.data.keys().hasOnly(['anggotaId', 'nama', 'avatar', 'diperbarui']) && request.resource.data.nama is string && request.resource.data.nama.size() <= 40 && request.resource.data.avatar.size() <= 60;
+        allow update: if pemilik() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['anggotaId']);
+        allow delete: if request.auth != null && (request.auth.uid == uid || pemilik());
+      }
+
+      match /bayar/{id} {
+        allow create: if request.auth != null && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'menunggu' && request.resource.data.bukti.size() < 460000 && get(/databases/$(database)/documents/laporan/$(kode)/anggota/$(request.auth.uid)).data.anggotaId == request.resource.data.anggotaId;
+        allow get, list: if request.auth != null && (resource.data.uid == request.auth.uid || pemilik());
+        allow update: if pemilik() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'alasan', 'bukti']);
+        allow delete: if request.auth != null && (pemilik() || (resource.data.uid == request.auth.uid && resource.data.status == 'menunggu'));
+      }
     }
   }
 }

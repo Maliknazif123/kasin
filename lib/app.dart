@@ -4,7 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/theme/app_theme.dart';
+import 'core/tautan.dart';
 import 'features/anggota/ui/anggota_page.dart';
+import 'features/gabung/data/gabung_repository.dart';
+import 'features/gabung/ui/kerangka_anggota.dart';
+import 'features/grup_online/data/sinkron_grup.dart';
 import 'features/beranda/ui/beranda_page.dart';
 import 'features/pengaturan/data/pengaturan_repository.dart';
 import 'features/pengaturan/ui/pengaturan_page.dart';
@@ -28,31 +32,51 @@ class KasinApp extends ConsumerWidget {
       supportedLocales: const [Locale('id', 'ID')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       builder: (context, child) => MediaQuery.withClampedTextScaling(maxScaleFactor: 1.5, child: child!),
-      home: switch (ref.watch(grupProvider)) {
-        AsyncData(value: != null) => const Kerangka(),
-        AsyncData() => const MulaiPage(),
-        AsyncError() => const MulaiPage(),
-        _ => const Scaffold(), // masih memuat (sekejap)
-      },
+      home: Penaut(
+        child: switch ((ref.watch(peranProvider), ref.watch(grupProvider))) {
+          (AsyncData(value: 'anggota'), _) => const KerangkaAnggota(),
+          (AsyncLoading(), _) => const Scaffold(),
+          (_, AsyncData(value: != null)) => const Kerangka(),
+          (_, AsyncData()) => const MulaiPage(),
+          (_, AsyncError()) => const MulaiPage(),
+          _ => const Scaffold(), // masih memuat (sekejap)
+        },
+      ),
     );
   }
 }
 
 /// Layar utama dengan menu bawah (Beranda, Anggota, Rekap, Lainnya).
-class Kerangka extends StatefulWidget {
+class Kerangka extends ConsumerStatefulWidget {
   const Kerangka({super.key});
 
   @override
-  State<Kerangka> createState() => _KerangkaState();
+  ConsumerState<Kerangka> createState() => _KerangkaState();
 }
 
-class _KerangkaState extends State<Kerangka> {
+class _KerangkaState extends ConsumerState<Kerangka> {
   int _halaman = 0;
+  late final AppLifecycleListener _siklus;
+
+  @override
+  void initState() {
+    super.initState();
+    // Grup online: tarik anggota baru & pengajuan bayar saat dibuka dan saat kembali ke aplikasi.
+    WidgetsBinding.instance.addPostFrameCallback((_) => ref.read(sinkronGrupProvider.notifier).segarkan());
+    _siklus = AppLifecycleListener(onResume: () => ref.read(sinkronGrupProvider.notifier).segarkan());
+  }
+
+  @override
+  void dispose() {
+    _siklus.dispose();
+    super.dispose();
+  }
 
   void _ke(int i) => setState(() => _halaman = i);
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(sinkronGrupProvider); // menyalakan sinkron otomatis
     final halaman = [
       BerandaPage(keAnggota: () => _ke(1), keRekap: () => _ke(2)),
       const AnggotaPage(),

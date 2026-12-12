@@ -38,7 +38,7 @@ class BarisTransaksi extends ConsumerWidget {
       child: Row(
         children: [
           if (orang != null)
-            AvatarAnggota(nama: orang.nama, warna: Color(orang.warna), ukuran: 36)
+            AvatarAnggota(nama: orang.nama, warna: Color(orang.warna), avatar: orang.avatar, ukuran: 36)
           else
             Container(
               width: 36,

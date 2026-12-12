@@ -161,7 +161,7 @@ class _BarisGiliran extends StatelessWidget {
       ),
       child: Row(
         children: [
-          AvatarAnggota(nama: nama, warna: Color(anggota?.warna ?? 0xFFDDDDDD)),
+          AvatarAnggota(nama: nama, warna: Color(anggota?.warna ?? 0xFFDDDDDD), avatar: anggota?.avatar),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -281,7 +281,7 @@ class _DialogKocokState extends ConsumerState<_DialogKocok> {
             ),
             child: Column(
               children: [
-                AvatarAnggota(nama: _tampil.nama, warna: Color(_tampil.warna), ukuran: 64),
+                AvatarAnggota(nama: _tampil.nama, warna: Color(_tampil.warna), avatar: _tampil.avatar, ukuran: 64),
                 const SizedBox(height: 10),
                 Text(
                   _tampil.nama,

@@ -22,6 +22,12 @@ class Anggota extends Table {
   /// Dipakai supaya anggota baru tidak memutus streak periode sebelumnya.
   TextColumn get sejak => text()();
   DateTimeColumn get dibuatPada => dateTime().withDefault(currentDateAndTime)();
+
+  /// Kode avatar rakitan (lihat avatar.dart), null = pakai huruf depan nama.
+  TextColumn get avatar => text().nullable()();
+
+  /// Id akun anggota di Firebase kalau dia sudah gabung lewat aplikasi.
+  TextColumn get akun => text().nullable()();
 }
 
 /// Satu catatan uang masuk atau keluar dari kas.

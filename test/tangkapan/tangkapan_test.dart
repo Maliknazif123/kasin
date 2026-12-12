@@ -3,6 +3,7 @@
 @Tags(['tangkapan'])
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show DatabaseConnection;
@@ -14,7 +15,16 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:kasin/app.dart';
 import 'package:kasin/core/database/app_database.dart';
 import 'package:kasin/core/providers.dart';
+import 'package:kasin/features/anggota/data/anggota_repository.dart';
+import 'package:kasin/features/gabung/data/grup_saya.dart';
+import 'package:kasin/features/gabung/domain/ringkasan_grup.dart';
+import 'package:kasin/features/grup_online/data/sinkron_grup.dart';
+import 'package:kasin/features/grup_online/domain/pengajuan.dart';
+import 'package:kasin/features/grup_online/domain/ringkasan_online.dart';
+import 'package:kasin/features/iuran/domain/periode.dart';
+import 'package:kasin/features/pengaturan/data/pengaturan_repository.dart';
 import 'package:kasin/features/perkenalan/ui/mulai_page.dart';
+import 'package:kasin/features/transaksi/data/transaksi_repository.dart';
 import 'package:material_ui/material_ui.dart';
 
 Future<void> _muatFont() async {
@@ -38,6 +48,27 @@ Future<void> _muatFont() async {
   await ikon.load();
 }
 
+/// Bukti transfer contoh: ikon aplikasi (cukup untuk pratinjau).
+final _bukti = File('assets/ikon/ikon.png').readAsBytesSync();
+
+class _SinkronPalsu extends SinkronGrup {
+  _SinkronPalsu(this.menunggu);
+  final List<Pengajuan> menunggu;
+  @override
+  StatusSinkron build() => StatusSinkron(menunggu: menunggu);
+  @override
+  Future<void> segarkan() async {}
+}
+
+class _GrupSayaPalsu extends GrupSaya {
+  _GrupSayaPalsu(this.data);
+  final DataGrupSaya data;
+  @override
+  Future<DataGrupSaya?> build() async => data;
+  @override
+  Future<void> segarkan() async {}
+}
+
 void main() {
   setUpAll(() => initializeDateFormatting('id_ID'));
   final kini = DateTime(2026, 12, 12, 13, 30);
@@ -47,6 +78,8 @@ void main() {
     String berkas, {
     bool gelap = false,
     bool kosong = false,
+    bool anggotaMode = false,
+    bool online = false,
     Future<void> Function(WidgetTester)? aksi,
   }) async {
     await tester.runAsync(_muatFont);
@@ -60,12 +93,60 @@ void main() {
     await tester.runAsync(() async {
       if (!kosong) await isiDataContoh(db, kini);
       if (gelap) await db.into(db.pengaturan).insert(PengaturanCompanion.insert(kunci: 'tema', nilai: 'dark'));
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [databaseProvider.overrideWithValue(db), jamProvider.overrideWithValue(() => kini)],
-          child: const KasinApp(),
-        ),
+      final overrides = [databaseProvider.overrideWithValue(db), jamProvider.overrideWithValue(() => kini)];
+      final anggota = await AnggotaRepository(db).pantauSemua().first;
+      Pengajuan aju(String id, int i, String catatan) => Pengajuan(
+        id: id,
+        uid: 'u$i',
+        anggotaId: anggota[i].id,
+        periode: kunciPeriode(kini, JenisPeriode.mingguan),
+        nominal: 20000,
+        catatan: catatan,
+        bukti: base64Encode(_bukti),
+        status: StatusPengajuan.menunggu,
+        dibuat: kini,
       );
+      if (online) {
+        final p = PengaturanRepository(db);
+        await p.simpan('online_kode', 'k7m2xq9pa4tz');
+        await p.simpan('online_terakhir', kini.toIso8601String());
+        for (final i in [0, 1, 3, 4]) {
+          await AnggotaRepository(db).hubungkanAkun(anggota[i].id, 'u$i');
+        }
+        overrides.add(
+          sinkronGrupProvider.overrideWith(
+            () => _SinkronPalsu([aju('a', 3, 'Transfer BCA ya kak'), aju('b', 4, 'Titip ke Raka')]),
+          ),
+        );
+      }
+      if (anggotaMode) {
+        final grup = (await PengaturanRepository(db).pantauGrup().first)!;
+        final ringkasan = RingkasanGrup.dariJson(
+          jsonRingkasan(
+            buatRingkasanOnline(
+              grup: grup,
+              anggota: await AnggotaRepository(db).pantauSemua().first,
+              semua: await TransaksiRepository(db).pantauSemua().first,
+              sekarang: kini,
+            ),
+          ),
+        );
+        await db.into(db.pengaturan).insert(PengaturanCompanion.insert(kunci: 'peran', nilai: 'anggota'));
+        final salsa = anggota[3];
+        overrides.add(
+          grupSayaProvider.overrideWith(
+            () => _GrupSayaPalsu(
+              DataGrupSaya(
+                kode: 'k7m2xq9pa4tz',
+                ringkasan: ringkasan,
+                akun: AkunAnggota(uid: 'u3', anggotaId: salsa.id, nama: salsa.nama, avatar: salsa.avatar),
+                pengajuan: const [],
+              ),
+            ),
+          ),
+        );
+      }
+      await tester.pumpWidget(ProviderScope(overrides: overrides, child: const KasinApp()));
       await Future<void>.delayed(const Duration(milliseconds: 300));
     });
     await tester.pumpAndSettle();
@@ -98,6 +179,56 @@ void main() {
         aksi: (t) async {
           await keMenu('Lainnya')(t);
           await t.tap(find.text('Arisan'));
+          await t.pumpAndSettle();
+        },
+      ),
+    );
+    testWidgets('anggota-beranda $akhiran', (t) => potret(t, '9-anggota-beranda-$akhiran', gelap: gelap, anggotaMode: true));
+    testWidgets(
+      'anggota-kas $akhiran',
+      (t) => potret(t, '9-anggota-kas-$akhiran', gelap: gelap, anggotaMode: true, aksi: keMenu('Kas')),
+    );
+    testWidgets(
+      'anggota-saya $akhiran',
+      (t) => potret(t, '9-anggota-saya-$akhiran', gelap: gelap, anggotaMode: true, aksi: keMenu('Saya')),
+    );
+    testWidgets(
+      'avatar $akhiran',
+      (t) => potret(
+        t,
+        '10-avatar-$akhiran',
+        gelap: gelap,
+        anggotaMode: true,
+        aksi: (t) async {
+          await keMenu('Saya')(t);
+          await t.tap(find.text('Ubah avatar'));
+          await t.pumpAndSettle();
+        },
+      ),
+    );
+    testWidgets(
+      'grup-online $akhiran',
+      (t) => potret(
+        t,
+        '11-grup-online-$akhiran',
+        gelap: gelap,
+        online: true,
+        aksi: (t) async {
+          await keMenu('Lainnya')(t);
+          await t.tap(find.text('Grup online & undangan'));
+          await t.pumpAndSettle();
+        },
+      ),
+    );
+    testWidgets(
+      'konfirmasi $akhiran',
+      (t) => potret(
+        t,
+        '12-konfirmasi-$akhiran',
+        gelap: gelap,
+        online: true,
+        aksi: (t) async {
+          await t.tap(find.text('2 pembayaran menunggu konfirmasi'));
           await t.pumpAndSettle();
         },
       ),

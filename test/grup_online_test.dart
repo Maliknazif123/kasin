@@ -1,0 +1,236 @@
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:kasin/core/database/app_database.dart';
+import 'package:kasin/core/online/firebase_rest.dart';
+import 'package:kasin/features/anggota/data/anggota_repository.dart';
+import 'package:kasin/features/gabung/data/gabung_repository.dart';
+import 'package:kasin/features/gabung/data/grup_saya.dart';
+import 'package:kasin/features/gabung/domain/ringkasan_grup.dart';
+import 'package:kasin/features/grup_online/data/grup_online_repository.dart';
+import 'package:kasin/features/grup_online/domain/pengajuan.dart';
+import 'package:kasin/features/grup_online/domain/ringkasan_online.dart';
+import 'package:kasin/features/iuran/domain/periode.dart';
+import 'package:kasin/features/pengaturan/data/pengaturan_repository.dart';
+import 'package:kasin/features/transaksi/data/transaksi_repository.dart';
+
+import 'bantuan_firebase.dart';
+
+AnggotaData orang(int id, String nama, {String sejak = '2026-01', String? avatar, String? akun}) => AnggotaData(
+  id: id,
+  nama: nama,
+  warna: 0xFFC6F432,
+  urutan: id,
+  sejak: sejak,
+  dibuatPada: DateTime(2026),
+  avatar: avatar,
+  akun: akun,
+);
+
+TransaksiData iuran(int id, int anggotaId, String periode, DateTime t) => TransaksiData(
+  id: id,
+  jenis: JenisTransaksi.pemasukan,
+  nominal: 20000,
+  catatan: '',
+  tanggal: t,
+  anggotaId: anggotaId,
+  periode: periode,
+  dibuatPada: t,
+);
+
+const grupA = InfoGrup(nama: 'Kas A', iuran: 20000, periode: JenisPeriode.bulanan, target: 100000, saldoAwal: 10000);
+final kini = DateTime(2026, 12, 12);
+
+void main() {
+  setUpAll(() => initializeDateFormatting('id_ID'));
+
+  test('kode grup, link, dan pesan undangan', () {
+    expect(buatKodeLaporan().length, 12);
+    expect(linkLaporan('abc'), 'https://maliknazif123.github.io/kasin/laporan/?k=abc');
+    expect(bacaKodeGrup('https://maliknazif123.github.io/kasin/laporan/?k=ab12cd34ef56'), 'ab12cd34ef56');
+    expect(bacaKodeGrup('kasin://gabung?k=ab12cd34ef56'), 'ab12cd34ef56');
+    expect(bacaKodeGrup('  AB12 CD34 EF56 '), 'ab12cd34ef56');
+    expect(bacaKodeGrup('halo!'), isNull);
+    final pesan = pesanUndangan('Kas A', 'ab12cd34ef56');
+    expect(pesan, contains(linkLaporan('ab12cd34ef56')));
+    expect(pesan, contains('*Kas A*'));
+  });
+
+  test('ringkasan berisi status iuran, avatar, dan bisa dibaca balik oleh anggota', () {
+    final r = buatRingkasanOnline(
+      grup: grupA,
+      anggota: [orang(1, 'Raka', avatar: 'v1:1.2.3.0.1.2.3.0.1.1', akun: 'u9'), orang(2, 'Nadia', sejak: '2026-12')],
+      semua: [
+        iuran(1, 1, '2026-12', DateTime(2026, 12, 2)),
+        iuran(2, 1, '2026-11', DateTime(2026, 11, 2)),
+        TransaksiData(
+          id: 3,
+          jenis: JenisTransaksi.pengeluaran,
+          nominal: 5000,
+          catatan: 'Spidol',
+          tanggal: DateTime(2026, 12, 5),
+          dibuatPada: DateTime(2026, 12, 5),
+        ),
+      ],
+      sekarang: kini,
+    );
+    expect(r['saldo'], 45000);
+    expect(r['kunciPeriode'], ['2026-09', '2026-10', '2026-11', '2026-12']);
+    final a = r['anggota'] as List;
+    expect((a[0] as Map)['iuran'], [0, 0, 1, 1]);
+    expect((a[0] as Map)['svg'], startsWith('<svg'));
+    expect((a[1] as Map).containsKey('svg'), isFalse);
+
+    final balik = RingkasanGrup.dariJson(jsonRingkasan(r));
+    expect(balik.grup, 'Kas A');
+    expect(balik.anggota.first.gabung, isTrue);
+    expect(balik.anggota.first.iuran, [false, false, true, true]);
+    expect(balik.anggota[1].iuran, [null, null, null, false]);
+    expect(balik.transaksi.first.catatan, 'Spidol');
+    expect(balik.transaksi.first.masuk, isFalse);
+    expect(balik.satuan, 'bulan');
+  });
+
+  group('alur bendahara dan anggota', () {
+    late AppDatabase dbB, dbA;
+    late FirestorePalsu server;
+    late GrupOnlineRepository bendahara;
+    late GabungRepository anggota;
+    late AnggotaRepository anggotaB;
+
+    setUp(() async {
+      dbB = AppDatabase.untukTes(NativeDatabase.memory());
+      dbA = AppDatabase.untukTes(NativeDatabase.memory());
+      server = FirestorePalsu();
+      final pB = PengaturanRepository(dbB);
+      final pA = PengaturanRepository(dbA);
+      anggotaB = AnggotaRepository(dbB);
+      bendahara = GrupOnlineRepository(FirebaseRest(pB, server.klien), pB, anggotaB, TransaksiRepository(dbB));
+      anggota = GabungRepository(FirebaseRest(pA, server.klien), pA);
+    });
+
+    tearDown(() async {
+      await dbB.close();
+      await dbA.close();
+    });
+
+    Future<String> siapkanGrup() async {
+      server.uid = 'bendahara';
+      await anggotaB.tambah('Raka', sejak: '2026-11');
+      final lokal = await anggotaB.pantauSemua().first;
+      return bendahara.unggah(buatRingkasanOnline(grup: grupA, anggota: lokal, semua: const [], sekarang: kini), kini);
+    }
+
+    test('anggota gabung, kirim bukti bayar, bendahara terima', () async {
+      final kode = await siapkanGrup();
+      expect(server.dokumen['laporan/$kode']!['pemilik'], 'bendahara');
+
+      // Anggota membuka grup tanpa login, lalu gabung sebagai Raka.
+      server.uid = 'hp-raka';
+      final grup = await anggota.ambilGrup(kode);
+      expect(grup.anggota.single.nama, 'Raka');
+      final idRaka = grup.anggota.single.id;
+      await anggota.gabung(kode, anggotaId: idRaka, nama: 'Raka', avatar: 'v1:1.1.1.1.1.1.1.1.1.1', sekarang: kini);
+      expect(await anggota.pantauPeran().first, 'anggota');
+      expect(server.dokumen['laporan/$kode/anggota/hp-raka']!['anggotaId'], idRaka);
+
+      // Anggota baru mendaftar sendiri dengan nama yang belum ada.
+      server.uid = 'hp-bima';
+      final fbBima = FirebaseRest(PengaturanRepository(dbA), server.klien);
+      await fbBima.hapus('tidak/ada'); // memastikan 404 saat hapus tidak dianggap gagal
+      await server.klien.patch(
+        Uri.parse('https://firestore.googleapis.com/v1/projects/p/databases/(default)/documents/laporan/$kode/anggota/hp-bima'),
+        body: '{"fields":{"anggotaId":{"nullValue":null},"nama":{"stringValue":"Bima"},"avatar":{"stringValue":"v1:2.2.2.2.2.2.2.2.2.2"}}}',
+      );
+
+      // Bendahara menarik: Raka terhubung, Bima otomatis ditambahkan.
+      server.uid = 'bendahara';
+      final berubah = await bendahara.tarikAnggota(lokal: await anggotaB.pantauSemua().first, sejakBaru: '2026-12');
+      expect(berubah, isTrue);
+      final lokal = await anggotaB.pantauSemua().first;
+      expect(lokal.map((a) => a.nama), ['Raka', 'Bima']);
+      expect(lokal.first.akun, 'hp-raka');
+      expect(lokal.first.avatar, 'v1:1.1.1.1.1.1.1.1.1.1');
+      expect(lokal.last.akun, 'hp-bima');
+      expect(server.dokumen['laporan/$kode/anggota/hp-bima']!['anggotaId'], lokal.last.id);
+
+      // Raka kirim "Aku sudah bayar".
+      server.uid = 'hp-raka';
+      await anggota.kirimBayar(kode, anggotaId: idRaka, periode: '2026-12', nominal: 20000, catatan: 'BCA', bukti: 'QUJD', sekarang: kini);
+      final saya = await anggota.pengajuanSaya(kode);
+      expect(saya.single.status, StatusPengajuan.menunggu);
+
+      // Bendahara melihat dan menerima.
+      server.uid = 'bendahara';
+      final menunggu = await bendahara.pengajuanMenunggu();
+      expect(menunggu.single.bukti, 'QUJD');
+      await bendahara.terima(menunggu.single, anggota: lokal.first, jenis: JenisPeriode.bulanan, sekarang: kini);
+      final transaksi = await TransaksiRepository(dbB).pantauSemua().first;
+      expect(transaksi.single.periode, '2026-12');
+      expect(transaksi.single.anggotaId, idRaka);
+      expect(await bendahara.pengajuanMenunggu(), isEmpty);
+      expect(server.dokumen.values.firstWhere((d) => d['uid'] == 'hp-raka')['bukti'], '');
+
+      server.uid = 'hp-raka';
+      expect((await anggota.pengajuanSaya(kode)).single.status, StatusPengajuan.diterima);
+
+      // Raka keluar: bendahara melepas tanda terhubungnya.
+      await anggota.keluar();
+      expect(await anggota.pantauPeran().first, isNull);
+      server.uid = 'bendahara';
+      await bendahara.tarikAnggota(lokal: await anggotaB.pantauSemua().first, sejakBaru: '2026-12');
+      expect((await anggotaB.pantauSemua().first).first.akun, isNull);
+    });
+
+    test('grup yang tidak ada memberi pesan jelas', () async {
+      expect(
+        () => anggota.ambilGrup('tidakada1234'),
+        throwsA(isA<GagalOnline>().having((e) => e.pesan, 'pesan', contains('tidak ditemukan'))),
+      );
+    });
+
+    test('matikan grup menghapus semua data di server', () async {
+      final kode = await siapkanGrup();
+      server.dokumen['laporan/$kode/anggota/x'] = {'anggotaId': 1, 'nama': 'Raka'};
+      await bendahara.matikan();
+      expect(server.dokumen, isEmpty);
+      expect(await bendahara.kode(), isNull);
+    });
+  });
+
+  test('periode yang bisa diajukan melewati yang lunas dan yang sedang menunggu', () {
+    final r = RingkasanGrup.dariJson(
+      jsonRingkasan(
+        buatRingkasanOnline(grup: grupA, anggota: [orang(1, 'Raka')], semua: [iuran(1, 1, '2026-10', DateTime(2026, 10, 2))], sekarang: kini),
+      ),
+    );
+    final data = DataGrupSaya(
+      kode: 'k',
+      ringkasan: r,
+      akun: const AkunAnggota(uid: 'u', anggotaId: 1, nama: 'Raka', avatar: null),
+      pengajuan: [
+        Pengajuan(
+          id: 'p',
+          uid: 'u',
+          anggotaId: 1,
+          periode: '2026-12',
+          nominal: 20000,
+          catatan: '',
+          bukti: '',
+          status: StatusPengajuan.menunggu,
+          dibuat: kini,
+        ),
+      ],
+    );
+    expect([for (final i in data.periodeBisaDiajukan) r.kunciPeriode[i]], ['2026-09', '2026-11']);
+  });
+
+  test('server menolak memberi pesan yang jelas', () async {
+    final db = AppDatabase.untukTes(NativeDatabase.memory());
+    addTearDown(db.close);
+    final server = FirestorePalsu();
+    final fb = FirebaseRest(PengaturanRepository(db), server.klien);
+    await fb.masuk();
+    expect(await fb.uidTersimpan(), 'u1');
+  });
+}

@@ -7,7 +7,7 @@ import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/kartu_tebal.dart';
 import '../../arisan/ui/arisan_page.dart';
-import '../../laporan_online/ui/laporan_online_page.dart';
+import '../../grup_online/ui/grup_online_page.dart';
 import '../../cadangan/ui/menu_data.dart';
 import '../data/pengaturan_repository.dart';
 import 'form_grup.dart';
@@ -65,10 +65,10 @@ class PengaturanPage extends ConsumerWidget {
             child: ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               leading: const Icon(Icons.public),
-              title: const Text('Laporan online', style: TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: const Text('Link buat anggota cek kas sendiri'),
+              title: const Text('Grup online & undangan', style: TextStyle(fontWeight: FontWeight.w600)),
+              subtitle: const Text('Anggota gabung, cek status, konfirmasi bayar'),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LaporanOnlinePage())),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const GrupOnlinePage())),
             ),
           ),
           const SizedBox(height: 16),

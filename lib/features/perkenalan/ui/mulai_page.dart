@@ -10,6 +10,7 @@ import '../../../core/widgets/chip_status.dart';
 import '../../../core/widgets/kartu_tebal.dart';
 import '../../anggota/data/anggota_repository.dart';
 import '../../arisan/data/arisan_repository.dart';
+import '../../gabung/ui/gabung_page.dart';
 import '../../iuran/domain/periode.dart';
 import '../../pengaturan/data/pengaturan_repository.dart';
 import '../../pengaturan/ui/form_grup.dart';
@@ -99,13 +100,37 @@ class _MulaiPageState extends ConsumerState<MulaiPage> {
                 ),
               ),
               const SizedBox(height: 14),
+              KartuTebal(
+                warna: warnaUngu,
+                onTap: _menyimpan
+                    ? null
+                    : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const GabungPage())),
+                child: const Row(
+                  children: [
+                    Icon(Icons.group_add_outlined, color: warnaHitam),
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Aku anggota, mau gabung grup', style: TextStyle(color: warnaHitam, fontWeight: FontWeight.w700)),
+                          SizedBox(height: 2),
+                          Text('Pakai link atau kode dari bendahara', style: TextStyle(color: warnaHitam, fontSize: 13)),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.chevron_right, color: warnaHitam),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
               OutlinedButton(
                 onPressed: _menyimpan ? null : _contoh,
                 child: const Text('Coba dulu pakai data contoh'),
               ),
               const SizedBox(height: 10),
               Text(
-                'Data tersimpan di HP ini saja. Data contoh bisa dihapus kapan aja di menu Lainnya.',
+                'Kalau kamu bendahara, isi form di atas. Data tersimpan di HP ini. Data contoh bisa dihapus kapan aja di menu Lainnya.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 12, color: context.gaya.redup),
               ),
@@ -126,9 +151,11 @@ Future<void> isiDataContoh(AppDatabase db, DateTime sekarang) async {
   final kini = kunciPeriode(sekarang, jenis);
   final mulai = geserPeriode(kini, jenis, -3);
   final nama = ['Nadia', 'Raka', 'Bima', 'Salsa', 'Dimas', 'Kirana'];
+  // Sebagian anggota sudah merakit avatar, sisanya masih huruf depan.
+  const avatar = ['v1:1.6.5.0.6.1.0.0.0.2', 'v1:2.1.0.1.1.0.1.2.1.1', null, 'v1:0.4.4.3.2.4.3.1.5.0', 'v1:3.5.6.4.0.2.0.0.2.1', null];
   final anggota = <AnggotaData>[];
-  for (final n in nama) {
-    final id = await anggotaRepo.tambah(n, sejak: mulai);
+  for (final (i, n) in nama.indexed) {
+    final id = await anggotaRepo.tambah(n, sejak: mulai, avatar: avatar[i]);
     anggota.add(await (db.select(db.anggota)..where((a) => a.id.equals(id))).getSingle());
   }
   for (var w = 3; w >= 0; w--) {
