@@ -89,7 +89,7 @@ class _KonfirmasiPageState extends ConsumerState<KonfirmasiPage> {
         onRefresh: () => ref.read(sinkronGrupProvider.notifier).segarkan(),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + MediaQuery.paddingOf(context).bottom),
           children: [
             if (sinkron.sibuk && sinkron.menunggu.isEmpty)
               const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()))

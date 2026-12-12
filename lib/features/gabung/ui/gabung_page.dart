@@ -108,7 +108,7 @@ class _GabungPageState extends ConsumerState<GabungPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Gabung grup')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + MediaQuery.paddingOf(context).bottom),
         children: [
           if (grup == null) ...[
             Text('Minta link atau kode grup ke bendahara, biasanya dikirim lewat WhatsApp.', style: teks.bodyLarge),

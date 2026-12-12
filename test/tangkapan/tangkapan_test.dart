@@ -70,6 +70,8 @@ class _GrupSayaPalsu extends GrupSaya {
   Future<void> segarkan() async {}
 }
 
+final _aman = Platform.environment['AMAN'] == '1';
+
 void main() {
   setUpAll(() => initializeDateFormatting('id_ID'));
   final kini = DateTime(2026, 12, 12, 13, 30);
@@ -88,6 +90,11 @@ void main() {
     debugDisableShadows = false;
     addTearDown(() => debugDisableShadows = true);
     tester.view.physicalSize = const Size(1080, 2340);
+    // AMAN=1: simulasi kamera/poni di atas dan garis home di bawah (cek safe area).
+    if (_aman) {
+      tester.view.padding = const FakeViewPadding(top: 162, bottom: 66);
+      tester.view.viewPadding = const FakeViewPadding(top: 162, bottom: 66);
+    }
     tester.view.devicePixelRatio = 2.75;
     addTearDown(tester.view.reset);
     final db = AppDatabase.untukTes(DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true));
@@ -158,7 +165,7 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
       await tester.pumpAndSettle();
     }
-    await expectLater(find.byType(KasinApp), matchesGoldenFile('gambar/$berkas.png'));
+    await expectLater(find.byType(KasinApp), matchesGoldenFile(_aman ? 'gambar/aman/$berkas.png' : 'gambar/$berkas.png'));
   }
 
   Future<void> Function(WidgetTester) keMenu(String label) => (t) async {

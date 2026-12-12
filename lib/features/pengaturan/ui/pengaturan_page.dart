@@ -24,7 +24,7 @@ class PengaturanPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Lainnya')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + MediaQuery.paddingOf(context).bottom),
         children: [
           KartuTebal(
             child: Column(
@@ -171,7 +171,7 @@ class _UbahGrupPageState extends ConsumerState<UbahGrupPage> {
       body: Form(
         key: _form,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.paddingOf(context).bottom),
           children: [
             FormGrup(isian: _isian),
             const SizedBox(height: 20),

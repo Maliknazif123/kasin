@@ -102,7 +102,7 @@ class _KirimBayarSheetState extends ConsumerState<KirimBayarSheet> {
     final r = widget.data.ringkasan;
     final teks = Theme.of(context).textTheme;
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
+      padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom + MediaQuery.viewPaddingOf(context).bottom),
       child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

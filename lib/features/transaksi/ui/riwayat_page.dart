@@ -41,7 +41,7 @@ class RiwayatPage extends ConsumerWidget {
       appBar: AppBar(title: const Text('Semua transaksi')),
       body: semua.isEmpty || grup == null
           ? const Padding(padding: EdgeInsets.all(16), child: Kosong(pesan: 'Belum ada transaksi.'))
-          : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: isi),
+          : ListView(padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + MediaQuery.paddingOf(context).bottom), children: isi),
     );
   }
 }

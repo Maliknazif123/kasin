@@ -42,7 +42,7 @@ class ArisanPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Arisan')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + MediaQuery.paddingOf(context).bottom),
         children: [
           KartuTebal(
             warna: warnaUngu,
