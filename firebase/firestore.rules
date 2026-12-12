@@ -1,0 +1,17 @@
+rules_version = '2';
+// Aturan Firestore project kasin-391db (sudah dipasang di Firebase Console).
+// Satu dokumen laporan/{kode} per grup:
+// - siapa pun yang tahu kodenya boleh membaca dokumen itu (link laporan),
+// - tidak ada yang bisa melihat daftar semua laporan,
+// - hanya pemilik (akun anonim di HP bendahara) yang boleh menulis atau menghapus.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /laporan/{kode} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if request.auth != null && request.resource.data.pemilik == request.auth.uid && request.resource.data.isi.size() < 300000;
+      allow update: if request.auth != null && resource.data.pemilik == request.auth.uid && request.resource.data.pemilik == request.auth.uid && request.resource.data.isi.size() < 300000;
+      allow delete: if request.auth != null && resource.data.pemilik == request.auth.uid;
+    }
+  }
+}

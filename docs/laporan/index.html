@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laporan Kas · KASIN</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --lime:#C6F432; --ungu:#C9B8FF; --oranye:#FF8A3D; --pink:#FFD6E8; --langit:#BFE9FF; --kuning:#FFE07A;
+          --hitam:#111; --latar:#F5F3EC; --kartu:#fff; --teks:#111; --redup:#5c5c5c; --garis:#111; }
+  @media (prefers-color-scheme: dark) {
+    :root { --latar:#121212; --kartu:#1E1E1E; --teks:#F5F3EC; --redup:#b5b5b5; --garis:#EDEAE0; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--latar); color:var(--teks); font-family:Inter, system-ui, sans-serif; }
+  main { max-width:560px; margin:0 auto; padding:20px 16px 48px; }
+  h1, h2, .angka { font-family:'Space Grotesk', Inter, sans-serif; }
+  h1 { font-size:28px; margin:4px 0 2px; }
+  h2 { font-size:20px; margin:28px 0 10px; }
+  .kecil { font-size:13px; color:var(--redup); }
+  .kartu { background:var(--kartu); border:2.5px solid var(--garis); border-radius:22px; padding:16px;
+           box-shadow:5px 5px 0 var(--garis); margin-bottom:16px; }
+  .kartu.warna { color:var(--hitam); border-color:var(--hitam); box-shadow:5px 5px 0 var(--hitam); }
+  .kartu.warna .kecil { color:#333; }
+  .lime { background:var(--lime); } .ungu { background:var(--ungu); } .langit { background:var(--langit); }
+  .pink { background:var(--pink); } .kuning { background:var(--kuning); }
+  .angka { font-size:40px; font-weight:700; letter-spacing:-1px; margin:4px 0; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .grid .kartu { margin-bottom:0; } .grid .angka { font-size:22px; letter-spacing:0; }
+  .bilah { height:14px; border:2px solid var(--hitam); border-radius:99px; background:#fff; overflow:hidden; margin-top:10px; }
+  .bilah > div { height:100%; background:var(--hitam); }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th { text-align:center; font-weight:600; font-size:12px; color:var(--redup); padding:0 2px 8px; }
+  th:first-child, td:first-child { text-align:left; }
+  td { padding:7px 2px; border-top:1.5px solid color-mix(in srgb, var(--garis) 20%, transparent); text-align:center; }
+  .avatar { display:inline-grid; place-items:center; width:26px; height:26px; border-radius:8px; border:2px solid var(--hitam);
+            color:var(--hitam); font-weight:700; font-size:12px; margin-right:8px; vertical-align:middle; }
+  .titik { display:inline-block; width:22px; height:22px; border-radius:7px; border:2px solid var(--garis); line-height:18px; font-size:13px; font-weight:700; }
+  .lunas { background:var(--lime); color:var(--hitam); border-color:var(--hitam); }
+  .belum { background:transparent; }
+  .baris { display:flex; justify-content:space-between; gap:12px; padding:10px 0;
+           border-top:1.5px solid color-mix(in srgb, var(--garis) 20%, transparent); }
+  .baris:first-child { border-top:0; }
+  .masuk { color:#1a7f37; font-weight:700; } .keluar { color:#d1440c; font-weight:700; }
+  @media (prefers-color-scheme: dark) { .masuk { color:var(--lime); } .keluar { color:var(--oranye); }
+    main .chip { background:var(--lime); color:var(--hitam); } .kartu.warna { box-shadow:5px 5px 0 var(--garis); } }
+  .chip { display:inline-block; background:var(--hitam); color:var(--lime); font-weight:700; font-size:12px;
+          padding:5px 10px; border-radius:99px; }
+  footer { text-align:center; margin-top:32px; }
+  .pesan { text-align:center; padding:60px 10px; }
+</style>
+</head>
+<body>
+<main id="isi"><p class="pesan">Memuat laporan…</p></main>
+<script>
+const API_KEY = 'AIzaSyD-5VrmBNip4uDkiZ09WOQiYz_1eFR5vCc';
+const PROJECT = 'kasin-391db';
+const isi = document.getElementById('isi');
+const rp = n => 'Rp' + new Intl.NumberFormat('id-ID').format(n);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const warna = n => '#' + ((n >>> 0) & 0xFFFFFF).toString(16).padStart(6, '0');
+const tgl = s => new Date(s + 'T00:00:00').toLocaleDateString('id-ID', { day:'numeric', month:'short' });
+
+function gagal(judul, sub) {
+  isi.innerHTML = `<div class="pesan"><h1>${esc(judul)}</h1><p class="kecil">${esc(sub)}</p></div>`;
+}
+
+async function muat() {
+  const kode = new URLSearchParams(location.search).get('k');
+  if (!kode || !/^[a-z0-9]{6,40}$/.test(kode)) return gagal('Link tidak lengkap', 'Minta link laporan terbaru ke bendahara.');
+  let r;
+  try {
+    r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/laporan/${kode}?key=${API_KEY}`);
+  } catch (e) { return gagal('Tidak bisa terhubung', 'Cek koneksi internet lalu muat ulang.'); }
+  if (r.status === 404) return gagal('Laporan tidak ditemukan', 'Mungkin link sudah dimatikan bendahara.');
+  if (!r.ok) return gagal('Laporan belum bisa dibuka', 'Coba lagi beberapa saat lagi.');
+  const doc = await r.json();
+  let d;
+  try { d = JSON.parse(doc.fields.isi.stringValue); } catch (e) { return gagal('Laporan rusak', 'Minta bendahara memperbarui laporan.'); }
+  tampil(d);
+}
+
+function tampil(d) {
+  document.title = `Laporan ${d.grup} · KASIN`;
+  const satuan = d.periode === 'mingguan' ? 'minggu' : 'bulan';
+  const diperbarui = new Date(d.diperbarui).toLocaleString('id-ID', { day:'numeric', month:'long', hour:'2-digit', minute:'2-digit' });
+  const target = d.target > 0 ? `
+    <div class="kecil" style="margin-top:8px">${d.persenTarget}% dari target ${esc(d.namaTarget || '')} ${rp(d.target)}</div>
+    <div class="bilah"><div style="width:${Math.min(100, d.persenTarget)}%"></div></div>` : '';
+  const kepala = d.labelPeriode.map(l => `<th>${esc(l)}</th>`).join('');
+  const anggota = d.anggota.map(a => `<tr>
+      <td><span class="avatar" style="background:${warna(a.warna)}">${esc((a.nama || '?')[0].toUpperCase())}</span>${esc(a.nama)}</td>
+      ${a.iuran.map(v => `<td>${v === null ? '<span class="kecil">–</span>' : v ? '<span class="titik lunas">✓</span>' : '<span class="titik belum"></span>'}</td>`).join('')}
+    </tr>`).join('');
+  const transaksi = d.transaksi.length ? d.transaksi.map(t => `<div class="baris">
+      <div><div>${esc(t.catatan || (t.jenis === 'masuk' ? 'Pemasukan' : 'Pengeluaran'))}</div><div class="kecil">${tgl(t.tanggal)}</div></div>
+      <div class="${t.jenis}">${t.jenis === 'masuk' ? '+' : '−'}${rp(t.nominal)}</div>
+    </div>`).join('') : '<p class="kecil">Belum ada transaksi.</p>';
+
+  isi.innerHTML = `
+    <span class="chip">LAPORAN KAS</span>
+    <h1>${esc(d.grup)}</h1>
+    <p class="kecil">Diperbarui ${esc(diperbarui)} · iuran ${rp(d.iuran)}/${satuan}</p>
+    <div class="kartu warna lime">
+      <div class="kecil">Saldo kas sekarang</div>
+      <div class="angka">${rp(d.saldo)}</div>${target}
+    </div>
+    <div class="grid">
+      <div class="kartu warna langit"><div class="kecil">Masuk bulan ini</div><div class="angka">${rp(d.masukBulanIni)}</div></div>
+      <div class="kartu warna pink"><div class="kecil">Keluar bulan ini</div><div class="angka">${rp(d.keluarBulanIni)}</div></div>
+      <div class="kartu warna kuning"><div class="kecil">Belum bayar ${satuan} ini</div><div class="angka">${d.belumBayar} orang</div></div>
+      <div class="kartu warna ungu"><div class="kecil">Streak lunas</div><div class="angka">${d.streak} ${satuan}</div></div>
+    </div>
+    <h2>Iuran</h2>
+    <div class="kartu"><table><thead><tr><th>Nama</th>${kepala}</tr></thead><tbody>${anggota}</tbody></table></div>
+    <h2>Transaksi terbaru</h2>
+    <div class="kartu">${transaksi}</div>
+    <footer class="kecil">Dibuat dengan KASIN, aplikasi kas grup.<br>Halaman ini hanya bisa dilihat oleh yang punya link.</footer>`;
+}
+
+muat();
+</script>
+</body>
+</html>

@@ -3,7 +3,7 @@
 Aplikasi Android untuk bendahara kas grup (kelas, arisan, komunitas, kantor).
 Tandai siapa yang sudah bayar iuran, catat pengeluaran, tagih lewat WhatsApp,
 dan bagikan rekap bulanan ala "Wrapped". Semua data tersimpan di HP
-(tanpa login, tanpa server). Tersedia mode terang dan gelap.
+(tanpa login). Server hanya dipakai kalau bendahara menyalakan link laporan online. Tersedia mode terang dan gelap.
 
 ## Fitur
 
@@ -17,6 +17,8 @@ dan bagikan rekap bulanan ala "Wrapped". Semua data tersimpan di HP
   tidak ikut dikocok lagi), umumkan pemenang lewat WhatsApp.
 - **Laporan PDF** bulanan untuk dibagikan ke anggota atau wali kelas.
 - **Ekspor Excel** (sheet Transaksi, Iuran, Ringkasan).
+- **Laporan online**: satu link untuk anggota cek saldo, status iuran, dan transaksi
+  terbaru lewat browser (Firebase Firestore paket gratis + GitHub Pages).
 - **Backup & pulihkan** semua data ke satu file `.json`, cocok saat ganti HP.
 - **Lainnya**: mode tampilan Otomatis/Terang/Gelap, ubah info grup, hapus data.
 - Ikon aplikasi sendiri (dibuat dengan `flutter_launcher_icons`).
@@ -37,6 +39,17 @@ dan bagikan rekap bulanan ala "Wrapped". Semua data tersimpan di HP
 Selama `flutter run` berjalan, tekan `r` untuk *hot reload* dan `q` untuk berhenti.
 
 Mau coba cepat? Di layar pertama tekan **Coba dulu pakai data contoh**.
+
+## Laporan online (Firebase)
+
+- Project Firebase `kasin-391db`, paket **Spark (gratis)**. Jangan upgrade ke Blaze.
+- Aplikasi memakai REST API Firebase (tanpa plugin native): masuk anonim, lalu menulis
+  dokumen `laporan/{kode}` berisi ringkasan JSON. Kode ada di
+  `lib/features/laporan_online/`.
+- Aturan keamanan ada di [firebase/firestore.rules](firebase/firestore.rules):
+  siapa pun yang punya link bisa membaca satu laporan, hanya HP pemilik yang bisa menulis.
+- Halaman untuk anggota: [docs/laporan/index.html](docs/laporan/index.html), di-host di
+  GitHub Pages (Settings → Pages → Deploy from a branch → `main` / `docs`).
 
 ## Rilis
 

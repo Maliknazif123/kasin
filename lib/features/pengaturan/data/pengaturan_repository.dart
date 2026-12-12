@@ -46,6 +46,9 @@ class PengaturanRepository {
   Future<void> simpan(String kunci, String nilai) =>
       _db.into(_db.pengaturan).insertOnConflictUpdate(PengaturanCompanion.insert(kunci: kunci, nilai: nilai));
 
+  Future<void> hapus(String kunci) =>
+      (_db.delete(_db.pengaturan)..where((p) => p.kunci.equals(kunci))).go();
+
   /// Info grup, atau null kalau belum diisi (pengguna baru).
   Stream<InfoGrup?> pantauGrup() => _db.select(_db.pengaturan).watch().map((baris) {
     final m = {for (final b in baris) b.kunci: b.nilai};
