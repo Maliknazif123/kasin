@@ -18,6 +18,7 @@ import '../../laporan/domain/laporan.dart';
 import '../../laporan/domain/laporan_csv.dart';
 import '../../pengaturan/data/pengaturan_repository.dart';
 import '../../transaksi/data/transaksi_repository.dart';
+import '../../grup/ui/pilih_grup.dart';
 import '../data/cadangan_repository.dart';
 
 class MenuData extends ConsumerWidget {
@@ -143,7 +144,14 @@ class MenuData extends ConsumerWidget {
   Future<void> _backup(BuildContext context, WidgetRef ref) async {
     try {
       final sekarang = ref.read(jamProvider)();
-      final isi = await ref.read(cadanganRepositoryProvider).buatBackup(sekarang);
+      // Satu file berisi semua grup yang dipakai (kas dan arisan).
+      final isi = await denganSemuaGrup(ref, (grup) async {
+        final terpakai = {
+          for (final e in grup.entries)
+            if (e.key == slotKas || await slotTerpakai(e.value)) e.key: e.value,
+        };
+        return CadanganRepository.buatBackupSemua(terpakai, sekarang);
+      });
       final hasil = await FilePicker.saveFile(
         fileName: CadanganRepository.namaFileBackup(sekarang),
         bytes: isi,
@@ -163,7 +171,7 @@ class MenuData extends ConsumerWidget {
       builder: (c) => AlertDialog(
         title: const Text('Pulihkan dari backup?'),
         content: const Text(
-          'Semua data di HP ini akan DIGANTI dengan isi file backup. Kalau ragu, buat backup sekarang dulu.',
+          'Data grup yang ada di file backup akan DIGANTI dengan isi file itu. Kalau ragu, buat backup sekarang dulu.',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Batal')),
@@ -176,8 +184,21 @@ class MenuData extends ConsumerWidget {
       final file = await FilePicker.pickFiles(dialogTitle: 'Pilih file backup KASIN');
       if (file.isEmpty) return;
       final isi = await file.first.xFile.readAsBytes();
-      await ref.read(cadanganRepositoryProvider).pulihkan(isi);
-      if (context.mounted) _pesan(context, 'Data berhasil dipulihkan');
+      final data = CadanganRepository.bacaBackup(isi);
+      if (data.keys.single == '') {
+        // Backup lama (satu grup): pulihkan ke grup yang sedang dibuka.
+        await CadanganRepository.pulihkanGrup(ref.read(dbAktifProvider), data.values.single);
+      } else {
+        await denganSemuaGrup(ref, (grup) async {
+          for (final e in data.entries) {
+            final db = grup[e.key];
+            if (db != null) await CadanganRepository.pulihkanGrup(db, e.value);
+          }
+        });
+      }
+      if (context.mounted) {
+        _pesan(context, data.length > 1 ? 'Data ${data.length} grup berhasil dipulihkan' : 'Data berhasil dipulihkan');
+      }
     } on FormatException catch (e) {
       if (context.mounted) _pesan(context, e.message);
     } catch (e) {
@@ -204,7 +225,7 @@ class MenuData extends ConsumerWidget {
           const Divider(indent: 16, endIndent: 16),
           baris(Icons.table_view_outlined, 'Ekspor ke Excel', 'Buat lapor ke wali kelas atau pengurus', () => _excel(context, ref)),
           const Divider(indent: 16, endIndent: 16),
-          baris(Icons.backup_outlined, 'Buat backup', 'Simpan semua data ke file', () => _backup(context, ref)),
+          baris(Icons.backup_outlined, 'Buat backup', 'Grup kas + arisan dalam satu file', () => _backup(context, ref)),
           const Divider(indent: 16, endIndent: 16),
           baris(Icons.settings_backup_restore, 'Pulihkan dari backup', 'Pakai file backup dari HP lama', () => _pulihkan(context, ref)),
         ],

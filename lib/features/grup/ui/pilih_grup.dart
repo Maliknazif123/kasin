@@ -230,3 +230,35 @@ class _Kotak extends StatelessWidget {
     );
   }
 }
+
+/// Jalankan [kerja] dengan database semua grup gratis (slot → database).
+/// Database grup yang tidak sedang dibuka dibuka sebentar lalu ditutup lagi.
+Future<T> denganSemuaGrup<T>(WidgetRef ref, Future<T> Function(Map<String, AppDatabase> grup) kerja) async {
+  final aktif = ref.read(slotAktifProvider).value ?? slotKas;
+  final dibuka = <AppDatabase>[];
+  final grup = <String, AppDatabase>{};
+  for (final slot in [slotKas, slotArisan]) {
+    if (slot == slotKas) {
+      grup[slot] = ref.read(databaseProvider);
+    } else if (slot == aktif) {
+      grup[slot] = ref.read(dbAktifProvider);
+    } else {
+      final db = ref.read(bukaDatabaseProvider)(slot);
+      dibuka.add(db);
+      grup[slot] = db;
+    }
+  }
+  try {
+    return await kerja(grup);
+  } finally {
+    for (final db in dibuka) {
+      await db.close();
+    }
+  }
+}
+
+/// Slot yang sudah dipakai (ada grup atau sudah gabung sebagai anggota).
+Future<bool> slotTerpakai(AppDatabase db) async {
+  final p = PengaturanRepository(db);
+  return await p.pantauGrup().first != null || await p.baca(GabungRepository.kunciPeran) != null;
+}

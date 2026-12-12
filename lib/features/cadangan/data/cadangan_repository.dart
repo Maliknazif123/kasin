@@ -22,51 +22,94 @@ class CadanganRepository {
   final AppDatabase _db;
 
   static const penanda = 'kasin-backup';
-  static const versiBackup = 1;
+  /// 1 = satu grup, 2 = semua grup (multi-grup).
+  static const versiBackup = 2;
 
   static String _stempel(DateTime t) => DateFormat('yyyyMMdd-HHmm').format(t);
   static String namaFileBackup(DateTime t) => 'kasin-backup-${_stempel(t)}.json';
   static String namaFileExcel(DateTime t) => 'kasin-${_stempel(t)}.xlsx';
 
-  /// Isi file backup (JSON) berisi semua data.
-  Future<Uint8List> buatBackup(DateTime sekarang) async {
-    final isi = {
-      'aplikasi': penanda,
-      'versi': versiBackup,
-      'dibuat': sekarang.toIso8601String(),
-      'pengaturan': [for (final p in await _db.select(_db.pengaturan).get()) p.toJson()],
-      'anggota': [for (final a in await _db.select(_db.anggota).get()) a.toJson()],
-      'transaksi': [for (final t in await _db.select(_db.transaksi).get()) t.toJson()],
-      'undian': [for (final u in await _db.select(_db.undian).get()) u.toJson()],
-    };
-    return Uint8List.fromList(utf8.encode(const JsonEncoder.withIndent(' ').convert(isi)));
+  /// Isi file backup (JSON) berisi data database ini saja (format versi 1).
+  Future<Uint8List> buatBackup(DateTime sekarang) async => _keBytes({
+    'aplikasi': penanda,
+    'versi': 1,
+    'dibuat': sekarang.toIso8601String(),
+    ...await isiGrup(_db),
+  });
+
+  /// Memulihkan file backup ke database ini. Data sekarang akan DIGANTI.
+  /// File multi-grup: diambil grup pertama yang ada.
+  Future<void> pulihkan(Uint8List isi) async {
+    final grup = bacaBackup(isi);
+    await pulihkanGrup(_db, grup.values.first);
   }
 
-  /// Memulihkan dari isi file backup. Data sekarang akan DIGANTI.
+  static Uint8List _keBytes(Map<String, Object?> isi) =>
+      Uint8List.fromList(utf8.encode(const JsonEncoder.withIndent(' ').convert(isi)));
+
+  /// Data satu grup (satu database).
+  static Future<Map<String, Object?>> isiGrup(AppDatabase db) async => {
+    'pengaturan': [for (final p in await db.select(db.pengaturan).get()) p.toJson()],
+    'anggota': [for (final a in await db.select(db.anggota).get()) a.toJson()],
+    'transaksi': [for (final t in await db.select(db.transaksi).get()) t.toJson()],
+    'undian': [for (final u in await db.select(db.undian).get()) u.toJson()],
+  };
+
+  /// Backup semua grup (kas, arisan, ...) dalam satu file (format versi 2).
+  static Future<Uint8List> buatBackupSemua(Map<String, AppDatabase> grup, DateTime sekarang) async => _keBytes({
+    'aplikasi': penanda,
+    'versi': versiBackup,
+    'dibuat': sekarang.toIso8601String(),
+    'grup': {for (final e in grup.entries) e.key: await isiGrup(e.value)},
+  });
+
+  /// Baca file backup: slot grup → datanya. File versi 1 (satu grup) memakai slot kosong ''.
   /// Melempar [FormatException] kalau file bukan backup KASIN.
-  Future<void> pulihkan(Uint8List isi) async {
-    late final List<PengaturanData> pengaturan;
-    late final List<AnggotaData> anggota;
-    late final List<TransaksiData> transaksi;
-    late final List<UndianData> undian;
+  static Map<String, Map<String, dynamic>> bacaBackup(Uint8List isi) {
     try {
       final data = jsonDecode(utf8.decode(isi)) as Map<String, dynamic>;
       if (data['aplikasi'] != penanda) throw const FormatException();
-      List<Map<String, dynamic>> daftar(String k) => [for (final x in (data[k] as List? ?? const [])) x as Map<String, dynamic>];
-      pengaturan = [for (final x in daftar('pengaturan')) PengaturanData.fromJson(x)];
-      anggota = [for (final x in daftar('anggota')) AnggotaData.fromJson(x)];
-      transaksi = [for (final x in daftar('transaksi')) TransaksiData.fromJson(x)];
-      undian = [for (final x in daftar('undian')) UndianData.fromJson(x)];
+      final grup = data['grup'];
+      final hasil = grup is Map<String, dynamic>
+          ? {for (final e in grup.entries) e.key: e.value as Map<String, dynamic>}
+          : {'': data};
+      if (hasil.isEmpty) throw const FormatException();
+      // Cek isinya bisa dibaca sebelum menghapus apa pun.
+      for (final g in hasil.values) {
+        _uraikan(g);
+      }
+      return hasil;
     } catch (_) {
       throw const FormatException('File ini bukan backup KASIN');
     }
-    await _db.transaction(() async {
-      await _db.hapusSemua();
-      await _db.batch((b) {
-        b.insertAll(_db.anggota, anggota);
-        b.insertAll(_db.transaksi, transaksi);
-        b.insertAll(_db.undian, undian);
-        b.insertAll(_db.pengaturan, pengaturan);
+  }
+
+  static ({List<PengaturanData> p, List<AnggotaData> a, List<TransaksiData> t, List<UndianData> u}) _uraikan(
+    Map<String, dynamic> data,
+  ) {
+    List<Map<String, dynamic>> daftar(String k) => [for (final x in (data[k] as List? ?? const [])) x as Map<String, dynamic>];
+    return (
+      p: [for (final x in daftar('pengaturan')) PengaturanData.fromJson(x)],
+      a: [
+        // Backup lama belum punya kolom bagian: anggap satu nomor.
+        for (final x in daftar('anggota')) AnggotaData.fromJson({'bagian': 2, ...x}),
+      ],
+      t: [for (final x in daftar('transaksi')) TransaksiData.fromJson(x)],
+      u: [for (final x in daftar('undian')) UndianData.fromJson(x)],
+    );
+  }
+
+  /// Ganti isi satu database dengan data grup dari backup.
+  static Future<void> pulihkanGrup(AppDatabase db, Map<String, dynamic> data) async {
+    final d = _uraikan(data);
+    await db.transaction(() async {
+      await db.hapusSemua();
+      await db.batch((b) {
+        b.insertAll(db.anggota, d.a);
+        b.insertAll(db.transaksi, d.t);
+        b.insertAll(db.undian, d.u);
+        // Tema & grup yang dibuka tidak ikut ditimpa dari HP lama.
+        b.insertAllOnConflictUpdate(db.pengaturan, [for (final p in d.p) if (p.kunci != 'grup_aktif') p]);
       });
     });
   }

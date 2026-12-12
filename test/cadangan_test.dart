@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:drift/native.dart';
 import 'package:excel/excel.dart';
@@ -50,5 +51,34 @@ void main() {
     expect(excel.tables['Transaksi']!.maxRows, 24);
     // 1 baris judul + 6 anggota
     expect(excel.tables['Iuran']!.maxRows, 7);
+  });
+
+  test('backup semua grup: kas dan arisan dalam satu file, lalu dipulihkan ke HP baru', () async {
+    final kas = AppDatabase.untukTes(NativeDatabase.memory());
+    final arisan = AppDatabase.untukTes(NativeDatabase.memory());
+    final kasBaru = AppDatabase.untukTes(NativeDatabase.memory());
+    final arisanBaru = AppDatabase.untukTes(NativeDatabase.memory());
+    for (final db in [kas, arisan, kasBaru, arisanBaru]) {
+      addTearDown(db.close);
+    }
+    await isiDataContoh(kas, kini);
+    await isiContohArisan(arisan, kini);
+    final isi = await CadanganRepository.buatBackupSemua({'kas': kas, 'arisan': arisan}, kini);
+    final data = CadanganRepository.bacaBackup(isi);
+    expect(data.keys, ['kas', 'arisan']);
+    await CadanganRepository.pulihkanGrup(kasBaru, data['kas']!);
+    await CadanganRepository.pulihkanGrup(arisanBaru, data['arisan']!);
+    expect(await kasBaru.select(kasBaru.anggota).get(), await kas.select(kas.anggota).get());
+    expect(await arisanBaru.select(arisanBaru.anggota).get(), await arisan.select(arisan.anggota).get());
+    expect((await arisanBaru.select(arisanBaru.anggota).get()).map((a) => a.bagian), contains(4));
+    expect(await arisanBaru.select(arisanBaru.undian).get(), await arisan.select(arisan.undian).get());
+
+    // File backup lama (versi 1, belum ada kolom bagian) tetap bisa dibaca.
+    final lama = jsonDecode(utf8.decode(await CadanganRepository(kas).buatBackup(kini))) as Map<String, dynamic>;
+    for (final a in lama['anggota'] as List) {
+      (a as Map).remove('bagian');
+    }
+    final dariLama = CadanganRepository.bacaBackup(Uint8List.fromList(utf8.encode(jsonEncode(lama))));
+    expect(dariLama.keys, ['']);
   });
 }
