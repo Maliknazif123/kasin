@@ -6,8 +6,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:share_plus/share_plus.dart';
 
+import '../../../core/bagikan.dart';
 import '../../../core/format/rupiah.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
@@ -41,15 +41,15 @@ class _RekapPageState extends ConsumerState<RekapPage> {
       final gambar = await batas?.toImage(pixelRatio: 3);
       final data = await gambar?.toByteData(format: ui.ImageByteFormat.png);
       final nama = 'kas-wrapped-${_bulan.year}-${_bulan.month.toString().padLeft(2, '0')}.png';
-      await SharePlus.instance.share(
-        ShareParams(
-          text: teks,
-          files: data == null ? null : [XFile.fromData(data.buffer.asUint8List(), mimeType: 'image/png', name: nama)],
-          fileNameOverrides: data == null ? null : [nama],
-        ),
+      if (!mounted) return;
+      await bagikan(
+        context,
+        teks: teks,
+        berkas: data == null ? const [] : [XFile.fromData(data.buffer.asUint8List(), mimeType: 'image/png', name: nama)],
+        namaBerkas: [nama],
       );
     } catch (_) {
-      await SharePlus.instance.share(ShareParams(text: teks));
+      if (mounted) await bagikan(context, teks: teks);
     } finally {
       if (mounted) setState(() => _membagikan = false);
     }

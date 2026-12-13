@@ -3,8 +3,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:share_plus/share_plus.dart';
 
+import '../../../core/bagikan.dart';
 import '../../../core/format/tanggal.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/avatar_anggota.dart';
@@ -143,7 +143,7 @@ class _GrupOnlinePageState extends ConsumerState<GrupOnlinePage> {
                           foregroundColor: Colors.white,
                           textStyle: const TextStyle(fontFamily: fontTeks, fontWeight: FontWeight.w700),
                         ),
-                        onPressed: () => SharePlus.instance.share(ShareParams(text: pesanUndangan(grup?.nama ?? '', kode))),
+                        onPressed: () => bagikan(context, teks: pesanUndangan(grup?.nama ?? '', kode)),
                         icon: const Icon(Icons.send),
                         label: const Text('Kirim undangan ke WhatsApp'),
                       ),

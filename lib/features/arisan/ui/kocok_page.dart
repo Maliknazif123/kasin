@@ -12,9 +12,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/bagikan.dart';
 import '../../../core/format/rupiah.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
@@ -141,20 +141,20 @@ mixin _PutarRoda<T extends ConsumerStatefulWidget> on ConsumerState<T>, TickerPr
 }
 
 /// Bagikan kartu pemenang (gambar) + teks pengumuman.
-Future<void> _bagikanKartu(GlobalKey kunci, String teks, String nama) async {
+Future<void> _bagikanKartu(BuildContext context, GlobalKey kunci, String teks, String nama) async {
   try {
     final batas = kunci.currentContext?.findRenderObject() as RenderRepaintBoundary?;
     final gambar = await batas?.toImage(pixelRatio: 3);
     final data = await gambar?.toByteData(format: ui.ImageByteFormat.png);
-    await SharePlus.instance.share(
-      ShareParams(
-        text: teks,
-        files: data == null ? null : [XFile.fromData(data.buffer.asUint8List(), mimeType: 'image/png', name: nama)],
-        fileNameOverrides: data == null ? null : [nama],
-      ),
+    if (!context.mounted) return;
+    await bagikan(
+      context,
+      teks: teks,
+      berkas: data == null ? const [] : [XFile.fromData(data.buffer.asUint8List(), mimeType: 'image/png', name: nama)],
+      namaBerkas: [nama],
     );
   } catch (_) {
-    await SharePlus.instance.share(ShareParams(text: teks));
+    if (context.mounted) await bagikan(context, teks: teks);
   }
 }
 
@@ -321,7 +321,7 @@ class _KocokPageState extends ConsumerState<KocokPage> with TickerProviderStateM
   Future<void> _bagikan(String grup) async {
     if (_membagikan) return;
     setState(() => _membagikan = true);
-    await _bagikanKartu(_kunciKartu, _pesan(grup), 'arisan-putaran-${widget.putaran}.png');
+    await _bagikanKartu(context, _kunciKartu, _pesan(grup), 'arisan-putaran-${widget.putaran}.png');
     if (mounted) setState(() => _membagikan = false);
   }
 
@@ -615,6 +615,7 @@ class _TontonKocokPageState extends ConsumerState<TontonKocokPage>
                       : () async {
                           setState(() => _membagikan = true);
                           await _bagikanKartu(
+                            context,
                             _kunciKartu,
                             pesanPemenang(
                               grup: widget.grup,

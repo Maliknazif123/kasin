@@ -7,8 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:share_plus/share_plus.dart';
 
+import '../../../core/bagikan.dart';
 import '../../../core/format/tanggal.dart';
 import '../../../core/providers.dart';
 import '../../../core/widgets/kartu_tebal.dart';
@@ -58,12 +58,12 @@ class MenuData extends ConsumerWidget {
         dibuat: sekarang,
       );
       final nama = 'laporan-kas-${DateFormat('yyyy-MM').format(bulan)}.pdf';
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [XFile.fromData(isi, mimeType: 'application/pdf', name: nama)],
-          fileNameOverrides: [nama],
-          text: 'Laporan kas ${grup.nama} ${namaBulan(bulan)}',
-        ),
+      if (!context.mounted) return;
+      await bagikan(
+        context,
+        berkas: [XFile.fromData(isi, mimeType: 'application/pdf', name: nama)],
+        namaBerkas: [nama],
+        teks: 'Laporan kas ${grup.nama} ${namaBulan(bulan)}',
       );
     } catch (e) {
       if (context.mounted) _pesan(context, 'Gagal membuat laporan: $e');
@@ -83,8 +83,7 @@ class MenuData extends ConsumerWidget {
               padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Text('Laporan bulan apa?', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
             ),
-            for (final b in pilihan)
-              ListTile(title: Text(namaBulan(b)), onTap: () => Navigator.pop(context, b)),
+            for (final b in pilihan) ListTile(title: Text(namaBulan(b)), onTap: () => Navigator.pop(context, b)),
           ],
         ),
       ),
@@ -112,12 +111,12 @@ class MenuData extends ConsumerWidget {
         namaAnggota: {for (final a in anggota) a.id: a.nama},
       );
       final nama = namaFileCsv(bulan);
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [XFile.fromData(utf8.encode(isi), mimeType: 'text/csv', name: nama)],
-          fileNameOverrides: [nama],
-          text: 'Rekap kas ${grup.nama} ${namaBulan(bulan)}',
-        ),
+      if (!context.mounted) return;
+      await bagikan(
+        context,
+        berkas: [XFile.fromData(utf8.encode(isi), mimeType: 'text/csv', name: nama)],
+        namaBerkas: [nama],
+        teks: 'Rekap kas ${grup.nama} ${namaBulan(bulan)}',
       );
     } catch (e) {
       if (context.mounted) _pesan(context, 'Gagal membuat CSV: $e');
@@ -219,15 +218,35 @@ class MenuData extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Column(
         children: [
-          baris(Icons.picture_as_pdf_outlined, 'Laporan PDF untuk anggota', 'Kirim ke grup WA biar transparan', () => _laporanPdf(context, ref)),
+          baris(
+            Icons.picture_as_pdf_outlined,
+            'Laporan PDF untuk anggota',
+            'Kirim ke grup WA biar transparan',
+            () => _laporanPdf(context, ref),
+          ),
           const Divider(indent: 16, endIndent: 16),
-          baris(Icons.grid_on_outlined, 'Rekap bulanan (CSV)', 'Satu bulan, bisa dibuka di Excel atau Sheets', () => _csv(context, ref)),
+          baris(
+            Icons.grid_on_outlined,
+            'Rekap bulanan (CSV)',
+            'Satu bulan, bisa dibuka di Excel atau Sheets',
+            () => _csv(context, ref),
+          ),
           const Divider(indent: 16, endIndent: 16),
-          baris(Icons.table_view_outlined, 'Ekspor ke Excel', 'Buat lapor ke wali kelas atau pengurus', () => _excel(context, ref)),
+          baris(
+            Icons.table_view_outlined,
+            'Ekspor ke Excel',
+            'Buat lapor ke wali kelas atau pengurus',
+            () => _excel(context, ref),
+          ),
           const Divider(indent: 16, endIndent: 16),
           baris(Icons.backup_outlined, 'Buat backup', 'Grup kas + arisan dalam satu file', () => _backup(context, ref)),
           const Divider(indent: 16, endIndent: 16),
-          baris(Icons.settings_backup_restore, 'Pulihkan dari backup', 'Pakai file backup dari HP lama', () => _pulihkan(context, ref)),
+          baris(
+            Icons.settings_backup_restore,
+            'Pulihkan dari backup',
+            'Pakai file backup dari HP lama',
+            () => _pulihkan(context, ref),
+          ),
         ],
       ),
     );
