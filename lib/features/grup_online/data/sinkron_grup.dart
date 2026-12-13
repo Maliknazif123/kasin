@@ -57,8 +57,17 @@ class SinkronGrup extends Notifier<StatusSinkron> {
     _tunda = Timer(const Duration(seconds: 3), () => unggah().then((_) {}, onError: (_) {}));
   }
 
+  /// Matikan grup online. Unggahan yang masih dijadwalkan dibatalkan dulu,
+  /// supaya grup tidak otomatis hidup lagi.
+  Future<void> matikan() async {
+    _tunda?.cancel();
+    _tunda = null;
+    await ref.read(grupOnlineRepositoryProvider).matikan();
+  }
+
   /// Unggah ringkasan sekarang. Melempar GagalOnline kalau gagal.
-  Future<String> unggah() async {
+  /// [buatBaru] hanya dari tombol "Aktifkan grup online".
+  Future<String> unggah({bool buatBaru = false}) async {
     final grup = ref.read(grupProvider).value;
     if (grup == null) throw StateError('Grup belum diisi');
     final sekarang = ref.read(jamProvider)();
@@ -70,7 +79,7 @@ class SinkronGrup extends Notifier<StatusSinkron> {
       undian: await ref.read(arisanRepositoryProvider).pantauSemua().first,
       jadwalKocok: int.tryParse(await ref.read(pengaturanRepositoryProvider).baca(kunciJadwalKocok) ?? ''),
     );
-    return ref.read(grupOnlineRepositoryProvider).unggah(ringkasan, sekarang);
+    return ref.read(grupOnlineRepositoryProvider).unggah(ringkasan, sekarang, buatBaru: buatBaru);
   }
 
   /// Tarik anggota baru & pengajuan bayar. Aman dipanggil kapan saja.

@@ -59,7 +59,7 @@ class _GrupOnlinePageState extends ConsumerState<GrupOnlinePage> {
         ],
       ),
     );
-    if (yakin == true) await _jalankan(() => ref.read(grupOnlineRepositoryProvider).matikan(), 'Grup online dimatikan');
+    if (yakin == true) await _jalankan(() => ref.read(sinkronGrupProvider.notifier).matikan(), 'Grup online dimatikan');
   }
 
   @override
@@ -108,7 +108,7 @@ class _GrupOnlinePageState extends ConsumerState<GrupOnlinePage> {
                         ),
                         onPressed: _sibuk || grup == null
                             ? null
-                            : () => _jalankan(() => ref.read(sinkronGrupProvider.notifier).unggah(), 'Grup online aktif!'),
+                            : () => _jalankan(() => ref.read(sinkronGrupProvider.notifier).unggah(buatBaru: true), 'Grup online aktif!'),
                         icon: const Icon(Icons.wifi_tethering),
                         label: Text(_sibuk ? 'Menyiapkan...' : 'Aktifkan grup online'),
                       ),

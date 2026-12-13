@@ -33,10 +33,14 @@ class GrupOnlineRepository {
   Stream<String?> pantauTerakhir() => _pengaturan.pantau(kunciTerakhir);
   Future<String?> kode() => _pengaturan.baca(kunciKode);
 
-  /// Unggah ringkasan terbaru. Membuat kode grup baru kalau belum ada.
-  Future<String> unggah(Map<String, Object?> ringkasan, DateTime sekarang) async {
+  /// Unggah ringkasan terbaru. Kode grup baru hanya dibuat kalau [buatBaru]
+  /// (tombol "Aktifkan grup online"); sinkron otomatis tidak boleh
+  /// menghidupkan lagi grup yang sudah dimatikan.
+  Future<String> unggah(Map<String, Object?> ringkasan, DateTime sekarang, {bool buatBaru = false}) async {
+    final ada = await _pengaturan.baca(kunciKode);
+    if (ada == null && !buatBaru) throw const GrupOnlineMati();
     final masuk = await _fb.masuk();
-    final kode = await _pengaturan.baca(kunciKode) ?? buatKodeLaporan();
+    final kode = ada ?? buatKodeLaporan();
     // Hanya tiga kolom ini yang ditimpa, supaya kolom "live" (kocok arisan) tidak hilang.
     await _fb.tulis('laporan/$kode', {
       'pemilik': masuk.uid,
@@ -159,3 +163,10 @@ final grupOnlineRepositoryProvider = Provider(
 
 final kodeGrupProvider = StreamProvider<String?>((ref) => ref.watch(grupOnlineRepositoryProvider).pantauKode());
 final terakhirUnggahProvider = StreamProvider<String?>((ref) => ref.watch(grupOnlineRepositoryProvider).pantauTerakhir());
+
+/// Grup online sedang dimatikan, jadi tidak ada yang diunggah.
+class GrupOnlineMati implements Exception {
+  const GrupOnlineMati();
+  @override
+  String toString() => 'Grup online sedang dimatikan';
+}

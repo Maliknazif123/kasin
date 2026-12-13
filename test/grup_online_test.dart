@@ -120,7 +120,11 @@ void main() {
       server.uid = 'bendahara';
       await anggotaB.tambah('Raka', sejak: '2026-11');
       final lokal = await anggotaB.pantauSemua().first;
-      return bendahara.unggah(buatRingkasanOnline(grup: grupA, anggota: lokal, semua: const [], sekarang: kini), kini);
+      return bendahara.unggah(
+        buatRingkasanOnline(grup: grupA, anggota: lokal, semua: const [], sekarang: kini),
+        kini,
+        buatBaru: true,
+      );
     }
 
     test('kocok arisan live: siaran sampai ke anggota dan tidak hilang saat unggah ulang', () async {
@@ -220,6 +224,15 @@ void main() {
         () => anggota.ambilGrup('tidakada1234'),
         throwsA(isA<GagalOnline>().having((e) => e.pesan, 'pesan', contains('tidak ditemukan'))),
       );
+    });
+
+    test('setelah dimatikan, sinkron otomatis tidak menghidupkan grup lagi', () async {
+      await siapkanGrup();
+      await bendahara.matikan();
+      final ringkasan = buatRingkasanOnline(grup: grupA, anggota: [orang(1, 'Raka')], semua: const [], sekarang: kini);
+      await expectLater(bendahara.unggah(ringkasan, kini), throwsA(isA<GrupOnlineMati>()));
+      expect(await bendahara.kode(), isNull);
+      expect(server.dokumen.keys.where((k) => k.startsWith('laporan/')), isEmpty);
     });
 
     test('matikan grup menghapus semua data di server', () async {
