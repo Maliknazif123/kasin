@@ -12,12 +12,12 @@ import '../../iuran/domain/periode.dart';
 import '../../pengaturan/data/pengaturan_repository.dart';
 
 /// Alamat halaman laporan untuk anggota (GitHub Pages dari folder docs/).
-const alamatHalamanLaporan = 'https://maliknazif123.github.io/kasin/laporan/';
+const alamatHalamanLaporan = 'https://maliknazif123.github.io/kaskuy/laporan/';
 
 String linkLaporan(String kode) => '$alamatHalamanLaporan?k=$kode';
 
 /// Tautan yang membuka aplikasi langsung ke layar gabung (dipakai halaman web).
-String tautanAplikasi(String kode) => 'kasin://gabung?k=$kode';
+String tautanAplikasi(String kode) => 'kaskuy://gabung?k=$kode';
 
 /// Ambil kode grup dari teks: bisa kode saja, link halaman, atau tautan aplikasi.
 String? bacaKodeGrup(String teks) {
@@ -30,10 +30,10 @@ String? bacaKodeGrup(String teks) {
 
 /// Pesan undangan untuk dikirim ke grup WhatsApp.
 String pesanUndangan(String namaGrup, String kode) =>
-    'Yuk gabung grup kas *$namaGrup* di aplikasi KASIN 👋\n'
+    'Yuk gabung grup kas *$namaGrup* di aplikasi Kaskuy 👋\n'
     'Cek siapa yang sudah bayar, lihat uang kas dipakai buat apa, dan konfirmasi bayar dari HP sendiri.\n\n'
     '${linkLaporan(kode)}\n\n'
-    'Atau buka KASIN → Gabung grup → masukkan kode: *$kode*';
+    'Atau buka Kaskuy → Gabung grup → masukkan kode: *$kode*';
 
 /// Kode acak 12 huruf/angka. Susah ditebak, jadi hanya yang punya link bisa membuka.
 String buatKodeLaporan([Random? acak]) {

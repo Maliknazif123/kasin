@@ -256,7 +256,7 @@ class _KartuWrapped extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
                 const Center(
-                  child: Text('dibuat pakai KASIN', style: TextStyle(color: Color(0xFF9A9A9A), fontSize: 12)),
+                  child: Text('dibuat pakai Kaskuy', style: TextStyle(color: Color(0xFF9A9A9A), fontSize: 12)),
                 ),
               ],
             ),

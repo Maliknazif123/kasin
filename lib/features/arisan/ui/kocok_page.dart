@@ -1,7 +1,7 @@
 // Kocok arisan ala undian: roda berputar, melambat, lalu berhenti di pemenang.
 // Hasilnya bisa dibagikan ke grup WA sebagai gambar.
 //
-// Kalau grup online aktif, kocokan disiarkan live: anggota yang membuka KASIN
+// Kalau grup online aktif, kocokan disiarkan live: anggota yang membuka Kaskuy
 // melihat roda yang sama berputar di HP masing-masing (TontonKocokPage).
 
 import 'dart:async';
@@ -328,7 +328,7 @@ class _KocokPageState extends ConsumerState<KocokPage> with TickerProviderStateM
   Future<void> _ajakNonton(String grup) async {
     final pesan =
         'Kocok arisan *$grup* putaran ${widget.putaran} LIVE sekarang! 🎡\n'
-        'Buka aplikasi KASIN buat nonton rodanya muter bareng-bareng.';
+        'Buka aplikasi Kaskuy buat nonton rodanya muter bareng-bareng.';
     final bisa = await launchUrl(tautanWhatsApp(pesan), mode: LaunchMode.externalApplication);
     if (!bisa) await Clipboard.setData(ClipboardData(text: pesan));
   }
@@ -407,7 +407,7 @@ class _KocokPageState extends ConsumerState<KocokPage> with TickerProviderStateM
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Anggota yang buka KASIN lihat roda yang sama muter di HP masing-masing.',
+                    'Anggota yang buka Kaskuy lihat roda yang sama muter di HP masing-masing.',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: context.gaya.redup, fontSize: 12),
                   ),
@@ -1010,7 +1010,7 @@ class KartuPemenang extends StatelessWidget {
                   style: hitam.copyWith(fontSize: 12),
                 ),
               ),
-              Text('dikocok adil di KASIN', style: hitam.copyWith(fontSize: 11, fontWeight: FontWeight.w700)),
+              Text('dikocok adil di Kaskuy', style: hitam.copyWith(fontSize: 11, fontWeight: FontWeight.w700)),
             ],
           ),
         ],

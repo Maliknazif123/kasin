@@ -35,7 +35,7 @@ Future<Uint8List> buatPdfLaporan({
   final tebal = pw.Font.ttf(font.tebal);
   final judul = pw.Font.ttf(font.judul);
   final l = laporan;
-  final doc = pw.Document(title: 'Laporan kas $namaGrup ${namaBulan(l.bulan)}', author: 'KASIN');
+  final doc = pw.Document(title: 'Laporan kas $namaGrup ${namaBulan(l.bulan)}', author: 'Kaskuy');
   pw.BoxDecoration kotak(PdfColor warna) => pw.BoxDecoration(
     color: warna,
     border: pw.Border.all(color: _hitam, width: 1.5),
@@ -67,7 +67,7 @@ Future<Uint8List> buatPdfLaporan({
       footer: (c) => pw.Row(
         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
         children: [
-          pw.Text('Dibuat pakai KASIN, ${tanggalPanjang(dibuat)}', style: const pw.TextStyle(fontSize: 8, color: _abu)),
+          pw.Text('Dibuat pakai Kaskuy, ${tanggalPanjang(dibuat)}', style: const pw.TextStyle(fontSize: 8, color: _abu)),
           pw.Text('Hal. ${c.pageNumber}/${c.pagesCount}', style: const pw.TextStyle(fontSize: 8, color: _abu)),
         ],
       ),

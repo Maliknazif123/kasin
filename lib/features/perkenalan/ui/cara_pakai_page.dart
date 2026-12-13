@@ -1,4 +1,4 @@
-// Tutorial singkat "cara pakai KASIN": muncul sekali saat pertama buka,
+// Tutorial singkat "cara pakai Kaskuy": muncul sekali saat pertama buka,
 // dan bisa dibuka lagi dari menu Lainnya atau tab Saya.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,7 +30,7 @@ final langkahTutorial = <LangkahTutorial>[
   LangkahTutorial(
     'Halo!',
     'Kas grup tanpa drama',
-    'KASIN bantu bendahara nyatat iuran dan pengeluaran, '
+    'Kaskuy bantu bendahara nyatat iuran dan pengeluaran, '
         'dan bikin semua anggota bisa lihat uangnya ke mana. Yuk lihat cara pakainya, cuma 1 menit.',
     warnaLime,
     (_) => const _Kerumunan(),
@@ -53,7 +53,7 @@ final langkahTutorial = <LangkahTutorial>[
   LangkahTutorial(
     'Anggota',
     'Gabung, pilih nama, rakit avatar',
-    'Install KASIN, buka link undangan (atau tempel kodenya), pilih namamu, '
+    'Install Kaskuy, buka link undangan (atau tempel kodenya), pilih namamu, '
         'lalu rakit avatar sesukamu: kacamata, headphone, kamera, dan lainnya.',
     warnaPink,
     (_) => const _Rakit(),
@@ -120,8 +120,9 @@ class _CaraPakaiPageState extends ConsumerState<CaraPakaiPage> {
                 height: 48,
                 child: Row(
                   children: [
-                    Text('Cara pakai KASIN', style: teks.titleMedium),
-                    const Spacer(),
+                    Expanded(
+                      child: Text('Cara pakai Kaskuy', style: teks.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ),
                     if (!akhir) TextButton(onPressed: _selesai, child: const Text('Lewati')),
                   ],
                 ),
@@ -155,7 +156,7 @@ class _CaraPakaiPageState extends ConsumerState<CaraPakaiPage> {
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
               child: SizedBox(
                 width: double.infinity,
-                child: FilledButton(onPressed: _lanjut, child: Text(akhir ? 'Mulai pakai KASIN' : 'Lanjut')),
+                child: FilledButton(onPressed: _lanjut, child: Text(akhir ? 'Mulai sekarang' : 'Lanjut')),
               ),
             ),
           ],
@@ -262,7 +263,7 @@ class _Kerumunan extends StatelessWidget {
       const SizedBox(height: 8),
       const _Kotak(
         padding: EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        child: Text('KASIN', style: TextStyle(fontFamily: fontJudul, fontSize: 18)),
+        child: Text('Kaskuy', style: TextStyle(fontFamily: fontJudul, fontSize: 18)),
       ),
     ],
   );

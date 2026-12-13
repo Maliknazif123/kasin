@@ -1,4 +1,4 @@
-// Kocok arisan live: bendahara memutar roda, anggota yang membuka KASIN ikut
+// Kocok arisan live: bendahara memutar roda, anggota yang membuka Kaskuy ikut
 // melihat roda yang sama berputar dan berhenti di pemenang yang sama.
 //
 // Disimpan sebagai teks JSON di kolom "live" dokumen laporan/{kode}, jadi tidak

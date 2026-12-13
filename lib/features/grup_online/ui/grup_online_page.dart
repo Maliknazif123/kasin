@@ -87,7 +87,7 @@ class _GrupOnlinePageState extends ConsumerState<GrupOnlinePage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Biar anggota ikut pakai KASIN',
+                      'Biar anggota ikut pakai Kaskuy',
                       style: teks.titleLarge?.copyWith(color: warnaHitam, fontFamily: fontJudul, fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 8),

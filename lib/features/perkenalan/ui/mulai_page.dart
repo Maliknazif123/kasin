@@ -87,7 +87,7 @@ class _MulaiPageState extends ConsumerState<MulaiPage> {
                     child: Align(
                       alignment: Alignment.centerLeft,
                       child: ChipStatus(
-                        _arisan ? 'KASIN · ARISAN' : 'KASIN',
+                        _arisan ? 'KASKUY · ARISAN' : 'KASKUY',
                         latar: _arisan ? warnaUngu : warnaLime,
                         warnaTeks: warnaHitam,
                       ),

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Laporan Kas · KASIN</title>
+<title>Laporan Kas · Kaskuy</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -98,12 +98,12 @@ function salinKode(t) {
 
 function tampil(d) {
   const android = /Android/i.test(navigator.userAgent);
-  const fallback = encodeURIComponent(location.origin + '/kasin/');
-  const buka = `intent://gabung?k=${KODE}#Intent;scheme=kasin;package=id.kasin.app;S.browser_fallback_url=${fallback};end`;
+  const fallback = encodeURIComponent(location.origin + '/kaskuy/');
+  const buka = `intent://gabung?k=${KODE}#Intent;scheme=kaskuy;package=id.kaskuy.app;S.browser_fallback_url=${fallback};end`;
   const gabung = `
     <div class="kartu warna ungu">
       <div style="font-weight:700;font-size:18px">Kamu anggota grup ini?</div>
-      <div class="kecil">Gabung di aplikasi KASIN biar bisa konfirmasi bayar dari HP sendiri.</div>
+      <div class="kecil">Gabung di aplikasi Kaskuy biar bisa konfirmasi bayar dari HP sendiri.</div>
       <div class="kode" style="margin-top:8px">${esc(KODE)}</div>
       <div class="gabung">
         ${android ? `<a class="tombol" href="${buka}">Buka di aplikasi</a>` : ''}
@@ -111,7 +111,7 @@ function tampil(d) {
       </div>
       <div class="kecil" style="margin-top:8px">Di aplikasi: Aku anggota, mau gabung grup → tempel kodenya.</div>
     </div>`;
-  document.title = `Laporan ${d.grup} · KASIN`;
+  document.title = `Laporan ${d.grup} · Kaskuy`;
   const satuan = d.periode === 'mingguan' ? 'minggu' : 'bulan';
   const diperbarui = new Date(d.diperbarui).toLocaleString('id-ID', { day:'numeric', month:'long', hour:'2-digit', minute:'2-digit' });
   const target = d.target > 0 ? `
@@ -146,7 +146,7 @@ function tampil(d) {
     <h2>Transaksi terbaru</h2>
     <div class="kartu">${transaksi}</div>
     ${gabung}
-    <footer class="kecil">Dibuat dengan KASIN, aplikasi kas grup.<br>Halaman ini hanya bisa dilihat oleh yang punya link.</footer>`;
+    <footer class="kecil">Dibuat dengan Kaskuy, aplikasi kas grup.<br>Halaman ini hanya bisa dilihat oleh yang punya link.</footer>`;
 }
 
 muat();

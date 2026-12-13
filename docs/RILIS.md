@@ -9,7 +9,7 @@ update aplikasi di Play Store**, jadi simpan cadangannya (misalnya di Google Dri
 pribadi dan flashdisk). Jangan masukkan ke GitHub.
 
 ```
-keytool -genkey -v -keystore $env:USERPROFILE\kasin-rilis.jks -storetype JKS -keyalg RSA -keysize 2048 -validity 10000 -alias kasin
+keytool -genkey -v -keystore $env:USERPROFILE\kaskuy-rilis.jks -storetype JKS -keyalg RSA -keysize 2048 -validity 10000 -alias kaskuy
 ```
 
 `keytool` ada di folder JDK Android Studio, contohnya
@@ -21,8 +21,8 @@ tidak dikenali.
 ```
 storePassword=PASSWORD_YANG_KAMU_BUAT
 keyPassword=PASSWORD_YANG_KAMU_BUAT
-keyAlias=kasin
-storeFile=C:\\Users\\NAMA_KAMU\\kasin-rilis.jks
+keyAlias=kaskuy
+storeFile=C:\\Users\\NAMA_KAMU\\kaskuy-rilis.jks
 ```
 
 File ini sudah ada di `.gitignore`, jadi aman (tidak ikut ter-push).
@@ -54,8 +54,8 @@ pakai `flutter build apk --release`.
    - Gambar fitur 1024x500: `docs/gambar/fitur-play.png`
    - Screenshot: jalankan `flutter test --run-skipped test/tangkapan --update-goldens`,
      hasilnya di `test/tangkapan/gambar/` (pakai yang `-terang`, minimal 2, maksimal 8)
-   - Video promo: upload `docs/video/kasin-cara-pakai.mp4` ke YouTube, lalu tempel link-nya
-   - Kebijakan privasi: https://maliknazif123.github.io/kasin/privasi/
+   - Video promo: upload `docs/video/kaskuy-cara-pakai.mp4` ke YouTube, lalu tempel link-nya
+   - Kebijakan privasi: https://maliknazif123.github.io/kaskuy/privasi/
 4. Formulir Data safety (grup online aktif):
    - Dikumpulkan: nama (nama panggilan anggota), foto (bukti transfer, opsional),
      info keuangan lain (catatan iuran dan pengeluaran grup).
@@ -67,5 +67,5 @@ pakai `flutter build apk --release`.
 ## 6. APK tes otomatis
 
 Setiap push ke `main`, GitHub Actions membuat APK dan menaruhnya di
-https://github.com/Maliknazif123/kasin/releases/tag/tes . Cocok dibagikan ke penguji
+https://github.com/Maliknazif123/kaskuy/releases/tag/tes . Cocok dibagikan ke penguji
 sebelum masuk Play Store. APK ini memakai kunci debug, jadi bukan untuk Google Play.

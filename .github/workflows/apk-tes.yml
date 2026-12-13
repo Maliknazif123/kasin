@@ -47,12 +47,12 @@ jobs:
         run: flutter build apk --release --build-number=${{ github.run_number }}
 
       - name: Ganti nama APK
-        run: cp build/app/outputs/flutter-apk/app-release.apk kasin-tes.apk
+        run: cp build/app/outputs/flutter-apk/app-release.apk kaskuy-tes.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: kasin-tes
-          path: kasin-tes.apk
+          name: kaskuy-tes
+          path: kaskuy-tes.apk
 
       - name: Taruh di Releases (tag "tes")
         env:
@@ -61,14 +61,14 @@ jobs:
           git tag -f tes
           git push -f origin tes
           gh release delete tes --yes || true
-          gh release create tes kasin-tes.apk docs/video/kasin-cara-pakai.mp4 \
+          gh release create tes kaskuy-tes.apk docs/video/kaskuy-cara-pakai.mp4 \
             --prerelease \
-            --title "KASIN versi tes #${{ github.run_number }}" \
-            --notes "APK tes otomatis dari commit ${GITHUB_SHA::7}. Unduh kasin-tes.apk di HP Android, lalu buka untuk memasang (izinkan 'instal dari sumber tidak dikenal')."
+            --title "Kaskuy versi tes #${{ github.run_number }}" \
+            --notes "APK tes otomatis dari commit ${GITHUB_SHA::7}. Unduh kaskuy-tes.apk di HP Android, lalu buka untuk memasang (izinkan 'instal dari sumber tidak dikenal')."
 
-      # Versi browser (buat coba di laptop): https://maliknazif123.github.io/kasin/app/
+      # Versi browser (buat coba di laptop): https://maliknazif123.github.io/kaskuy/app/
       - name: Build versi web
-        run: flutter build web --release --base-href /kasin/app/
+        run: flutter build web --release --base-href /kaskuy/app/
 
       - name: Taruh versi web di GitHub Pages (docs/app)
         run: |

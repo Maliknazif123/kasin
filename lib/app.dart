@@ -27,7 +27,7 @@ class KasinApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final mode = ref.watch(modeTemaProvider).value ?? ThemeMode.system;
     return MaterialApp(
-      title: 'KASIN',
+      title: 'Kaskuy',
       debugShowCheckedModeBanner: false,
       theme: buatTema(Brightness.light),
       darkTheme: buatTema(Brightness.dark),

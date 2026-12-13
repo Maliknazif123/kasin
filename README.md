@@ -1,4 +1,4 @@
-# KASIN
+# Kaskuy
 
 Aplikasi Android untuk bendahara kas grup (kelas, arisan, komunitas, kantor).
 Tandai siapa yang sudah bayar iuran, catat pengeluaran, tagih lewat WhatsApp,
@@ -6,12 +6,12 @@ dan bagikan rekap bulanan ala "Wrapped". Semua data tersimpan di HP
 (tanpa login). Server hanya dipakai kalau bendahara menyalakan grup online, supaya
 anggota bisa gabung dari HP mereka sendiri. Tersedia mode terang dan gelap.
 
-**Download APK (versi tes):** https://github.com/Maliknazif123/kasin/releases/download/tes/kasin-tes.apk
-**Video cara pakai:** [docs/video/kasin-cara-pakai.mp4](docs/video/kasin-cara-pakai.mp4) ·
-**Halaman web:** https://maliknazif123.github.io/kasin/ ·
-**Kebijakan privasi:** https://maliknazif123.github.io/kasin/privasi/
+**Download APK (versi tes):** https://github.com/Maliknazif123/kaskuy/releases/download/tes/kaskuy-tes.apk
+**Video cara pakai:** [docs/video/kaskuy-cara-pakai.mp4](docs/video/kaskuy-cara-pakai.mp4) ·
+**Halaman web:** https://maliknazif123.github.io/kaskuy/ ·
+**Kebijakan privasi:** https://maliknazif123.github.io/kaskuy/privasi/
 
-![Tampilan KASIN](docs/gambar/layar.jpg)
+![Tampilan Kaskuy](docs/gambar/layar.jpg)
 
 ## Fitur
 
@@ -31,7 +31,7 @@ anggota bisa gabung dari HP mereka sendiri. Tersedia mode terang dan gelap.
 - **Ekspor Excel** (sheet Transaksi, Iuran, Ringkasan).
 - **Rekap bulanan CSV**: satu bulan (transaksi + saldo berjalan + status iuran), bisa dibuka di Excel, Google Sheets, atau WPS.
 - **Grup online**: bendahara kirim link/kode undangan ke WhatsApp. Anggota install
-  KASIN, gabung sendiri (pilih namanya atau daftar baru), lalu bisa lihat status iuran,
+  Kaskuy, gabung sendiri (pilih namanya atau daftar baru), lalu bisa lihat status iuran,
   saldo, dan uang kas dipakai buat apa. Data tersinkron otomatis.
 - **"Aku sudah bayar"**: anggota kirim pengajuan + foto bukti transfer, bendahara
   tinggal tekan Terima atau Tolak. Yang diterima langsung tercatat lunas.
@@ -74,8 +74,8 @@ Mau coba cepat? Di layar pertama tekan **Coba dulu pakai data contoh**.
   - `laporan/{kode}/bayar/{id}`: pengajuan "sudah bayar" + bukti, status diubah bendahara.
 - Aturan keamanan ada di [firebase/firestore.rules](firebase/firestore.rules).
   Setelah mengubahnya, salin ke Firebase console → Firestore → Rules → Publish.
-- Link undangan `https://maliknazif123.github.io/kasin/laporan/?k=KODE` membuka
-  aplikasi lewat `kasin://gabung?k=KODE` (Android), atau tampil sebagai halaman web.
+- Link undangan `https://maliknazif123.github.io/kaskuy/laporan/?k=KODE` membuka
+  aplikasi lewat `kaskuy://gabung?k=KODE` (Android), atau tampil sebagai halaman web.
 - Halaman untuk anggota: [docs/laporan/index.html](docs/laporan/index.html), di-host di
   GitHub Pages (Settings → Pages → Deploy from a branch → `main` / `docs`).
 

@@ -1,4 +1,4 @@
-// Kartu khas KASIN: sudut membulat, garis tebal, bayangan kotak tanpa blur.
+// Kartu khas Kaskuy: sudut membulat, garis tebal, bayangan kotak tanpa blur.
 
 import 'package:material_ui/material_ui.dart';
 

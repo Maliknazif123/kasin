@@ -64,14 +64,14 @@ void main() {
 
   testWidgets('pengguna baru melihat tutorial sekali, lalu layar mulai', (tester) async {
     final db = await buka(tester, contoh: false, tutorial: true);
-    expect(find.text('Cara pakai KASIN'), findsOneWidget);
+    expect(find.text('Cara pakai Kaskuy'), findsOneWidget);
     expect(find.text('Kas grup tanpa drama'), findsOneWidget);
     for (var i = 1; i < langkahTutorial.length; i++) {
       await tester.tap(find.text('Lanjut'));
       await tester.pumpAndSettle();
     }
     expect(find.text('Transparan & seru'), findsOneWidget);
-    await ketukLaluTunggu(tester, find.text('Mulai pakai KASIN'));
+    await ketukLaluTunggu(tester, find.text('Mulai sekarang'));
     expect(find.text('Kas grup tanpa drama.'), findsOneWidget);
     final tersimpan = await tester.runAsync(
       () => (db.select(db.pengaturan)..where((p) => p.kunci.equals(kunciTutorial))).getSingleOrNull(),

@@ -48,9 +48,9 @@ void main() {
 
   test('kode grup, link, dan pesan undangan', () {
     expect(buatKodeLaporan().length, 12);
-    expect(linkLaporan('abc'), 'https://maliknazif123.github.io/kasin/laporan/?k=abc');
-    expect(bacaKodeGrup('https://maliknazif123.github.io/kasin/laporan/?k=ab12cd34ef56'), 'ab12cd34ef56');
-    expect(bacaKodeGrup('kasin://gabung?k=ab12cd34ef56'), 'ab12cd34ef56');
+    expect(linkLaporan('abc'), 'https://maliknazif123.github.io/kaskuy/laporan/?k=abc');
+    expect(bacaKodeGrup('https://maliknazif123.github.io/kaskuy/laporan/?k=ab12cd34ef56'), 'ab12cd34ef56');
+    expect(bacaKodeGrup('kaskuy://gabung?k=ab12cd34ef56'), 'ab12cd34ef56');
     expect(bacaKodeGrup('  AB12 CD34 EF56 '), 'ab12cd34ef56');
     expect(bacaKodeGrup('halo!'), isNull);
     final pesan = pesanUndangan('Kas A', 'ab12cd34ef56');

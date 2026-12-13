@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 const fontTeks = 'Inter';
 const fontJudul = 'SpaceGrotesk';
 
-/// Warna khas KASIN. Sama di mode terang dan gelap; teks di atasnya selalu hitam.
+/// Warna khas Kaskuy. Sama di mode terang dan gelap; teks di atasnya selalu hitam.
 const warnaLime = Color(0xFFC6F432);
 const warnaUngu = Color(0xFFC9B8FF);
 const warnaOranye = Color(0xFFFF8A3D);

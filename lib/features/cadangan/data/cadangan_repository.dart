@@ -26,8 +26,8 @@ class CadanganRepository {
   static const versiBackup = 2;
 
   static String _stempel(DateTime t) => DateFormat('yyyyMMdd-HHmm').format(t);
-  static String namaFileBackup(DateTime t) => 'kasin-backup-${_stempel(t)}.json';
-  static String namaFileExcel(DateTime t) => 'kasin-${_stempel(t)}.xlsx';
+  static String namaFileBackup(DateTime t) => 'kaskuy-backup-${_stempel(t)}.json';
+  static String namaFileExcel(DateTime t) => 'kaskuy-${_stempel(t)}.xlsx';
 
   /// Isi file backup (JSON) berisi data database ini saja (format versi 1).
   Future<Uint8List> buatBackup(DateTime sekarang) async => _keBytes({
@@ -64,7 +64,7 @@ class CadanganRepository {
   });
 
   /// Baca file backup: slot grup → datanya. File versi 1 (satu grup) memakai slot kosong ''.
-  /// Melempar [FormatException] kalau file bukan backup KASIN.
+  /// Melempar [FormatException] kalau file bukan backup Kaskuy.
   static Map<String, Map<String, dynamic>> bacaBackup(Uint8List isi) {
     try {
       final data = jsonDecode(utf8.decode(isi)) as Map<String, dynamic>;
@@ -80,7 +80,7 @@ class CadanganRepository {
       }
       return hasil;
     } catch (_) {
-      throw const FormatException('File ini bukan backup KASIN');
+      throw const FormatException('File ini bukan backup Kaskuy');
     }
   }
 
