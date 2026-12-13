@@ -8,10 +8,10 @@
 // Storage karena keduanya butuh paket berbayar.
 
 import 'dart:convert';
-import 'dart:io' show HttpDate;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart' show parseHttpDate;
 
 import '../../features/pengaturan/data/pengaturan_repository.dart';
 import 'firebase_konfigurasi.dart';
@@ -54,7 +54,7 @@ class FirebaseRest {
     final teks = r.headers['date'];
     if (teks == null) return;
     try {
-      final sampel = HttpDate.parse(teks).difference(DateTime.now().toUtc());
+      final sampel = parseHttpDate(teks).difference(DateTime.now().toUtc());
       final lama = _selisihJam;
       // Header Date dibulatkan ke bawah per detik, jadi sampel terbesar paling dekat ke jam asli.
       _selisihJam = lama == null || (sampel - lama).abs() > const Duration(seconds: 3) || sampel > lama ? sampel : lama;

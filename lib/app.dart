@@ -1,5 +1,6 @@
 // Kerangka aplikasi: tema, bahasa, dan menu bawah.
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -40,7 +41,7 @@ class KasinApp extends ConsumerWidget {
         child: SafeArea(
           top: false,
           bottom: false,
-          child: MediaQuery.withClampedTextScaling(maxScaleFactor: 1.5, child: child!),
+          child: MediaQuery.withClampedTextScaling(maxScaleFactor: 1.5, child: _BingkaiWeb(child: child!)),
         ),
       ),
       home: Penaut(
@@ -122,6 +123,33 @@ class _KerangkaState extends ConsumerState<Kerangka> {
           ),
           const NavigationDestination(icon: Icon(Icons.more_horiz), label: 'Lainnya'),
         ],
+      ),
+    );
+  }
+}
+
+/// Versi browser di laptop: tampil selebar HP di tengah layar, bukan melebar penuh.
+class _BingkaiWeb extends StatelessWidget {
+  const _BingkaiWeb({required this.child});
+  final Widget child;
+  static const _lebar = 460.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    if (!kIsWeb || mq.size.width <= _lebar + 80) return child;
+    return ColoredBox(
+      color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF000000) : const Color(0xFFE4E1D6),
+      child: Center(
+        child: Container(
+          width: _lebar,
+          decoration: BoxDecoration(
+            border: Border.symmetric(vertical: BorderSide(color: Theme.of(context).colorScheme.outline, width: 2)),
+          ),
+          child: ClipRect(
+            child: MediaQuery(data: mq.copyWith(size: Size(_lebar, mq.size.height)), child: child),
+          ),
+        ),
       ),
     );
   }

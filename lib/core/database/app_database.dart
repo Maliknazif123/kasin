@@ -18,7 +18,13 @@ class AppDatabase extends _$AppDatabase {
   /// Database sungguhan, disimpan di memori HP sebagai file kasin.sqlite.
   ///
   /// Grup kedua dan seterusnya (multi-grup) memakai file sendiri, misalnya kasin-arisan.sqlite.
-  AppDatabase({String nama = namaFile}) : super(driftDatabase(name: nama));
+  AppDatabase({String nama = namaFile}) : super(
+        driftDatabase(
+          name: nama,
+          // Versi browser (buat coba di laptop): SQLite jalan lewat WebAssembly.
+          web: DriftWebOptions(sqlite3Wasm: Uri.parse('sqlite3.wasm'), driftWorker: Uri.parse('drift_worker.js')),
+        ),
+      );
 
   /// Untuk tes: database sementara di memori.
   AppDatabase.untukTes(super.executor);
