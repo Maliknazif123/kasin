@@ -67,6 +67,14 @@ final langkahTutorial = <LangkahTutorial>[
     (_) => const _Konfirmasi(),
   ),
   LangkahTutorial(
+    'Arisan',
+    'Arisan? Kocok bareng, live!',
+    'Ketuk nama grup di atas, lalu "Bikin grup arisan". Catat setoran, ikut dobel atau patungan setengah, '
+        'terus kocok: roda di HP semua anggota muter bareng, hasilnya sama.',
+    warnaLangit,
+    (_) => const _ArisanLive(),
+  ),
+  LangkahTutorial(
     'Semua',
     'Transparan & seru',
     'Semua anggota bisa lihat saldo dan uang kas dipakai buat apa. '
@@ -121,7 +129,12 @@ class _CaraPakaiPageState extends ConsumerState<CaraPakaiPage> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text('Cara pakai Kaskuy', style: teks.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      child: Text(
+                        'Cara pakai Kaskuy',
+                        style: teks.titleMedium,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                     if (!akhir) TextButton(onPressed: _selesai, child: const Text('Lewati')),
                   ],
@@ -255,17 +268,17 @@ class _Kerumunan extends StatelessWidget {
   const _Kerumunan();
 
   @override
-  Widget build(BuildContext context) => Column(
-    mainAxisAlignment: MainAxisAlignment.center,
-    children: [
-      Row(mainAxisAlignment: MainAxisAlignment.center, children: [_ava(_a1, 74), _ava(_a2, 90), _ava(_a3, 74)]),
-      Row(mainAxisAlignment: MainAxisAlignment.center, children: [_ava(_a4, 74), _ava(_a5, 74)]),
-      const SizedBox(height: 8),
-      const _Kotak(
-        padding: EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        child: Text('Kaskuy', style: TextStyle(fontFamily: fontJudul, fontSize: 18)),
-      ),
-    ],
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [_ava(_a1, 74), _ava(_a2, 90), _ava(_a3, 74)]),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [_ava(_a4, 74), _ava(_a5, 74)]),
+        const SizedBox(height: 8),
+        Image.asset('assets/ikon/logo.png', width: 72, height: 72, semanticLabel: 'Logo Kaskuy'),
+      ],
+    ),
   );
 }
 
@@ -495,4 +508,102 @@ class _Transparan extends StatelessWidget {
       ],
     );
   }
+}
+
+class _ArisanLive extends StatelessWidget {
+  const _ArisanLive();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget chip(String t, Color w) => _Kotak(
+      warna: w,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      child: Text(t, style: const TextStyle(fontSize: 11)),
+    );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        chip('● LIVE', const Color(0xFFFF5A5A)),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: 150,
+          height: 160,
+          child: Stack(
+            alignment: Alignment.topCenter,
+            children: [
+              Positioned(
+                top: 10,
+                child: SizedBox(
+                  width: 150,
+                  height: 150,
+                  child: CustomPaint(
+                    painter: _RodaMini(),
+                    child: Center(
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: warnaHitam,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 2),
+                        ),
+                        child: const Text(
+                          'YAY!',
+                          style: TextStyle(color: warnaLime, fontFamily: fontJudul, fontSize: 12),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const Icon(Icons.arrow_drop_down, size: 34, color: warnaHitam),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [chip('2 nomor', warnaUngu), const SizedBox(width: 6), chip('½ patungan', warnaKuning)],
+        ),
+      ],
+    );
+  }
+}
+
+class _RodaMini extends CustomPainter {
+  static const _warna = [warnaUngu, warnaOranye, warnaLangit, warnaKuning, warnaPink, Color(0xFFB8F0D8)];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = size.shortestSide / 2;
+    final pusat = size.center(Offset.zero);
+    final kotak = Rect.fromCircle(center: pusat, radius: r - 2);
+    const n = 6;
+    const sudut = 2 * 3.141592653589793 / n;
+    for (var i = 0; i < n; i++) {
+      canvas.drawArc(kotak, -1.5708 + i * sudut, sudut, true, Paint()..color = _warna[i]);
+      canvas.drawArc(
+        kotak,
+        -1.5708 + i * sudut,
+        sudut,
+        true,
+        Paint()
+          ..color = warnaHitam
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+    }
+    canvas.drawCircle(
+      pusat,
+      r - 2,
+      Paint()
+        ..color = warnaHitam
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

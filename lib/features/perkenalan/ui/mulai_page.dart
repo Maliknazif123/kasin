@@ -84,13 +84,18 @@ class _MulaiPageState extends ConsumerState<MulaiPage> {
               Row(
                 children: [
                   Expanded(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: ChipStatus(
-                        _arisan ? 'KASKUY · ARISAN' : 'KASKUY',
-                        latar: _arisan ? warnaUngu : warnaLime,
-                        warnaTeks: warnaHitam,
-                      ),
+                    child: Row(
+                      children: [
+                        Image.asset('assets/ikon/logo.png', width: 40, height: 40, semanticLabel: 'Logo Kaskuy'),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: ChipStatus(
+                            _arisan ? 'KASKUY · ARISAN' : 'KASKUY',
+                            latar: _arisan ? warnaUngu : warnaLime,
+                            warnaTeks: warnaHitam,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   TextButton.icon(
@@ -104,9 +109,7 @@ class _MulaiPageState extends ConsumerState<MulaiPage> {
               Text(_arisan ? 'Arisan tanpa ribet.' : 'Kas grup tanpa drama.', style: teks.displaySmall),
               const SizedBox(height: 6),
               Text(
-                _arisan
-                    ? 'Catat setoran, kocok live bareng keluarga.'
-                    : 'Isi sebentar, langsung bisa nagih.',
+                _arisan ? 'Catat setoran, kocok live bareng keluarga.' : 'Isi sebentar, langsung bisa nagih.',
                 style: TextStyle(color: context.gaya.redup, fontSize: 16),
               ),
               Align(
@@ -159,9 +162,15 @@ class _MulaiPageState extends ConsumerState<MulaiPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Aku anggota, mau gabung grup', style: TextStyle(color: warnaHitam, fontWeight: FontWeight.w700)),
+                          Text(
+                            'Aku anggota, mau gabung grup',
+                            style: TextStyle(color: warnaHitam, fontWeight: FontWeight.w700),
+                          ),
                           SizedBox(height: 2),
-                          Text('Pakai link atau kode dari bendahara', style: TextStyle(color: warnaHitam, fontSize: 13)),
+                          Text(
+                            'Pakai link atau kode dari bendahara',
+                            style: TextStyle(color: warnaHitam, fontSize: 13),
+                          ),
                         ],
                       ),
                     ),
@@ -170,10 +179,7 @@ class _MulaiPageState extends ConsumerState<MulaiPage> {
                 ),
               ),
               const SizedBox(height: 14),
-              OutlinedButton(
-                onPressed: _menyimpan ? null : _contoh,
-                child: const Text('Coba dulu pakai data contoh'),
-              ),
+              OutlinedButton(onPressed: _menyimpan ? null : _contoh, child: const Text('Coba dulu pakai data contoh')),
               const SizedBox(height: 10),
               Text(
                 'Kalau kamu bendahara, isi form di atas. Data tersimpan di HP ini. Data contoh bisa dihapus kapan aja di menu Lainnya.',
@@ -198,7 +204,14 @@ Future<void> isiDataContoh(AppDatabase db, DateTime sekarang) async {
   final mulai = geserPeriode(kini, jenis, -3);
   final nama = ['Nadia', 'Raka', 'Bima', 'Salsa', 'Dimas', 'Kirana'];
   // Sebagian anggota sudah merakit avatar, sisanya masih huruf depan.
-  const avatar = ['v1:1.6.5.0.6.1.0.0.0.2', 'v1:2.1.0.1.1.0.1.2.1.1', null, 'v1:0.4.4.3.2.4.3.1.5.0', 'v1:3.5.6.4.0.2.0.0.2.1', null];
+  const avatar = [
+    'v1:1.6.5.0.6.1.0.0.0.2',
+    'v1:2.1.0.1.1.0.1.2.1.1',
+    null,
+    'v1:0.4.4.3.2.4.3.1.5.0',
+    'v1:3.5.6.4.0.2.0.0.2.1',
+    null,
+  ];
   final anggota = <AnggotaData>[];
   for (final (i, n) in nama.indexed) {
     final id = await anggotaRepo.tambah(n, sejak: mulai, avatar: avatar[i]);
@@ -308,7 +321,6 @@ Future<void> isiContohArisan(AppDatabase db, DateTime sekarang) async {
     );
   }
   await PengaturanRepository(db).simpan(kunciJadwalKocok, '5');
-  await PengaturanRepository(db).simpanGrup(
-    const InfoGrup(nama: 'Arisan Keluarga Besar', iuran: setoran, periode: jenis),
-  );
+  await PengaturanRepository(db)
+      .simpanGrup(const InfoGrup(nama: 'Arisan Keluarga Besar', iuran: setoran, periode: jenis));
 }

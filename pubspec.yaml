@@ -38,6 +38,9 @@ flutter:
 
   # Font Space Grotesk (judul) dan Inter (teks), lisensi SIL Open Font License.
   # Lihat assets/fonts/OFL-*.txt
+  assets:
+    - assets/ikon/logo.png
+
   fonts:
     - family: SpaceGrotesk
       fonts:
