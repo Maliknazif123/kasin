@@ -39,6 +39,43 @@ class _AnggotaPageState extends ConsumerState<AnggotaPage> {
   bool _modeAtur = false;
   final _namaBaru = TextEditingController();
 
+  /// Pesan tagihan grup yang sudah diedit, berlaku selama pesan otomatisnya
+  /// ([_pesanAsal]) belum berubah (misal ada yang baru lunas).
+  String? _pesanEdit;
+  String? _pesanAsal;
+
+  Future<void> _editPesan(String otomatis, String sekarang) async {
+    final c = TextEditingController(text: sekarang);
+    final hasil = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Edit pesan tagihan'),
+        content: SizedBox(
+          width: 400,
+          child: TextField(
+            controller: c,
+            autofocus: true,
+            minLines: 6,
+            maxLines: 12,
+            decoration: const InputDecoration(hintText: 'Tulis pesan buat grup'),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, otomatis), child: const Text('Pakai bawaan')),
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal')),
+          FilledButton(onPressed: () => Navigator.pop(context, c.text), child: const Text('Simpan')),
+        ],
+      ),
+    );
+    Future<void>.delayed(const Duration(milliseconds: 400), c.dispose);
+    if (hasil == null || !mounted) return;
+    setState(() {
+      final bawaan = hasil.trim().isEmpty || hasil == otomatis;
+      _pesanEdit = bawaan ? null : hasil;
+      _pesanAsal = bawaan ? null : otomatis;
+    });
+  }
+
   @override
   void dispose() {
     _namaBaru.dispose();
@@ -71,14 +108,16 @@ class _AnggotaPageState extends ConsumerState<AnggotaPage> {
     // Arisan: kalau putaran ini sudah ada yang dapat, tawarkan kabar ke grup WA
     // supaya semua (termasuk anggota baru) tahu nominal baru dan siapa yang sudah dapat.
     final undian = ref.read(grupArisanProvider) ? (ref.read(undianProvider).value ?? const <UndianData>[]) : const <UndianData>[];
-    final putaran = putaranAktif(undian, sebelum);
+    final kunciKini = kunciPeriode(sekarang, grup.periode);
+    final aktifSebelum = sebelum.where((a) => aktifPada(a, kunciKini)).toList();
+    final putaran = putaranAktif(undian, aktifSebelum);
     final menang = pemenangPutaran(undian, putaran);
     if (menang.isEmpty) {
       _info('$nama ditambahkan');
       return;
     }
     final nama0 = {for (final a in sebelum) a.id: a.nama};
-    final jumlah = jumlahNomor(sebelum) + 1;
+    final jumlah = jumlahNomor(aktifSebelum) + 1;
     final pesan = pesanAnggotaBaruArisan(
       grup: grup.nama,
       nama: nama,
@@ -94,8 +133,50 @@ class _AnggotaPageState extends ConsumerState<AnggotaPage> {
   }
 
   static const _kunciAvatar = '\u0000avatar';
+  static const _kunciKeluar = '\u0000keluar';
 
-  Future<void> _ubahNama(AnggotaData a) async {
+  Future<void> _keluarkan(AnggotaData a, String kunci) async {
+    final grup = ref.read(grupProvider).value;
+    if (grup == null) return;
+    final depan = geserPeriode(kunci, grup.periode, 1);
+    final pilih = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('${a.nama} keluar dari grup', style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 4),
+              const Text('Riwayat bayarnya tetap ada. Mulai periode yang dipilih, dia tidak ditagih lagi.'),
+              const SizedBox(height: 14),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, kunci),
+                child: Text('Mulai ${labelPeriode(kunci, grup.periode)}'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton(
+                onPressed: () => Navigator.pop(context, depan),
+                child: Text('Mulai ${labelPeriode(depan, grup.periode)}'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (pilih == null) return;
+    final repo = ref.read(anggotaRepositoryProvider);
+    await repo.ubahKeluar(a.id, pilih);
+    _info(
+      '${a.nama} keluar mulai ${labelPeriode(pilih, grup.periode)}',
+      aksi: SnackBarAction(label: 'Batal', onPressed: () => repo.ubahKeluar(a.id, a.keluar)),
+    );
+  }
+
+  Future<void> _ubahNama(AnggotaData a, String kunci) async {
     final c = TextEditingController(text: a.nama);
     final nomor = TextEditingController(text: a.nomorWa ?? '');
     final arisan = ref.read(grupArisanProvider);
@@ -160,6 +241,11 @@ class _AnggotaPageState extends ConsumerState<AnggotaPage> {
           ],
         ),
         actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, _kunciKeluar),
+            style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
+            child: const Text('Keluar grup'),
+          ),
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal')),
           FilledButton(onPressed: () => Navigator.pop(context, c.text), child: const Text('Simpan')),
         ],
@@ -177,6 +263,10 @@ class _AnggotaPageState extends ConsumerState<AnggotaPage> {
       if (!mounted) return;
       final avatar = await bukaEditorAvatar(context, awal: a.avatar, judul: 'Avatar ${a.nama}');
       if (avatar != null) await repo.ubahAvatar(a.id, avatar);
+      return;
+    }
+    if (baru == _kunciKeluar) {
+      if (mounted) await _keluarkan(a, kunci);
       return;
     }
     if (baru == null) return;
@@ -229,7 +319,12 @@ class _AnggotaPageState extends ConsumerState<AnggotaPage> {
     final lunas = wajib.length - belum.length;
     final sebut = sebutPeriode(kunci, grup.periode, sekarang);
     final teks = Theme.of(context).textTheme;
-    final pesanGrupTeks = pesanGrup(belum: [for (final a in belum) a.nama], grup: grup.nama, iuran: grup.iuran, periode: sebut);
+    // Yang sudah keluar disembunyikan, kecuali kalau periode ini dia masih bayar.
+    final tampil = [for (final a in anggota) if (aktifPada(a, kunci) || sudah.containsKey(a.id)) a];
+    final keluar = [for (final a in anggota) if (!tampil.contains(a)) a];
+    final pesanOtomatis = pesanGrup(belum: [for (final a in belum) a.nama], grup: grup.nama, iuran: grup.iuran, periode: sebut);
+    final diedit = _pesanEdit != null && _pesanAsal == pesanOtomatis;
+    final pesanGrupTeks = diedit ? _pesanEdit! : pesanOtomatis;
 
     return Scaffold(
       body: SafeArea(
@@ -238,7 +333,7 @@ class _AnggotaPageState extends ConsumerState<AnggotaPage> {
           children: [
             Text('Iuran $sebut', style: teks.headlineSmall),
             Text(
-              '${rupiah(grup.iuran)} per ${ref.watch(grupArisanProvider) ? 'nomor' : 'orang'} · ${anggota.length} anggota',
+              '${rupiah(grup.iuran)} per ${ref.watch(grupArisanProvider) ? 'nomor' : 'orang'} · ${tampil.length} anggota',
               style: TextStyle(color: context.gaya.redup, fontSize: 13),
             ),
             const SizedBox(height: 12),
@@ -317,21 +412,48 @@ class _AnggotaPageState extends ConsumerState<AnggotaPage> {
             ),
             const SizedBox(height: 6),
             if (anggota.isEmpty) const Kosong(pesan: 'Belum ada anggota.', ikon: Icons.group_outlined),
-            for (final a in anggota)
+            for (final a in tampil)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: _BarisAnggota(
                   anggota: a,
                   bayar: sudah[a.id],
-                  wajib: a.sejak.compareTo(kunci) <= 0,
+                  wajib: wajibPada(a, kunci),
                   modeAtur: _modeAtur,
                   onTap: () => _toggle(a, grup, kunci, sudah.containsKey(a.id), anggota),
                   onTagih: () => _bukaWa(
                     pesanSatuOrang(nama: a.nama, grup: grup.nama, iuran: iuranAnggota(grup.iuran, a.bagian), periode: sebut),
                     nomor: a.nomorWa,
                   ),
-                  onUbah: () => _ubahNama(a),
+                  onUbah: () => _ubahNama(a, kunci),
                   onHapus: () => _hapus(a),
+                ),
+              ),
+            if (keluar.isNotEmpty)
+              Theme(
+                data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                child: ExpansionTile(
+                  tilePadding: const EdgeInsets.symmetric(horizontal: 4),
+                  title: Text(
+                    'Sudah keluar (${keluar.length})',
+                    style: TextStyle(fontWeight: FontWeight.w600, color: context.gaya.redup),
+                  ),
+                  children: [
+                    for (final a in keluar)
+                      ListTile(
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                        leading: AvatarAnggota(nama: a.nama, warna: Color(a.warna), avatar: a.avatar),
+                        title: Text(a.nama),
+                        subtitle: Text('Keluar mulai ${labelPeriode(a.keluar!, grup.periode)}'),
+                        trailing: TextButton(
+                          onPressed: () async {
+                            await ref.read(anggotaRepositoryProvider).ubahKeluar(a.id, null);
+                            _info('${a.nama} aktif lagi');
+                          },
+                          child: const Text('Aktifkan lagi'),
+                        ),
+                      ),
+                  ],
                 ),
               ),
             const SizedBox(height: 8),
@@ -358,11 +480,23 @@ class _AnggotaPageState extends ConsumerState<AnggotaPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Pesan tagihan buat grup',
-                      style: TextStyle(color: warnaHitam, fontWeight: FontWeight.w700, fontSize: 13),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            diedit ? 'Pesan tagihan buat grup (diedit)' : 'Pesan tagihan buat grup',
+                            style: const TextStyle(color: warnaHitam, fontWeight: FontWeight.w700, fontSize: 13),
+                          ),
+                        ),
+                        TextButton.icon(
+                          style: TextButton.styleFrom(foregroundColor: warnaHitam, visualDensity: VisualDensity.compact),
+                          onPressed: () => _editPesan(pesanOtomatis, pesanGrupTeks),
+                          icon: const Icon(Icons.edit_outlined, size: 18),
+                          label: const Text('Edit'),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 4),
                     Text(pesanGrupTeks, style: const TextStyle(color: warnaHitam, height: 1.4)),
                     const SizedBox(height: 12),
                     Row(

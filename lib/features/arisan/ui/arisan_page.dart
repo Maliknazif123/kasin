@@ -35,15 +35,17 @@ class ArisanPage extends ConsumerWidget {
     final transaksi = ref.watch(transaksiProvider).value ?? const [];
     final jadwal = ref.watch(jadwalKocokProvider).value;
     final kini = ref.watch(jamProvider)();
-    final putaran = putaranAktif(undian, anggota);
+    final kunci = kunciPeriode(kini, grup.periode);
+    // Anggota yang sudah keluar tidak ikut kocokan dan tidak dihitung nomornya.
+    final aktif = anggota.where((a) => aktifPada(a, kunci)).toList();
+    final putaran = putaranAktif(undian, aktif);
     final menang = pemenangPutaran(undian, putaran);
-    final sisa = nomorBelumMenang(anggota, undian, putaran);
-    final jumlah = jumlahNomor(anggota);
+    final sisa = nomorBelumMenang(aktif, undian, putaran);
+    final jumlah = jumlahNomor(aktif);
     final nominal = nominalArisan(grup.iuran, jumlah);
     final namaAnggota = {for (final a in anggota) a.id: a};
-    final kunci = kunciPeriode(kini, grup.periode);
     final belumSetor = belumBayar(anggota, transaksi, kunci);
-    final wajibSetor = anggota.where((a) => a.sejak.compareTo(kunci) <= 0).length;
+    final wajibSetor = anggota.where((a) => wajibPada(a, kunci)).length;
     String? catatanMenang(UndianData u) => catatanNomorBerubah(
       nominal: u.nominal,
       iuran: grup.iuran,
@@ -188,7 +190,7 @@ class ArisanPage extends ConsumerWidget {
           const SizedBox(height: 14),
           Text('Belum dapat', style: teks.titleLarge),
           const SizedBox(height: 8),
-          if (sisa.isEmpty && anggota.isNotEmpty) const Kosong(pesan: 'Semua sudah dapat.', ikon: Icons.celebration_outlined),
+          if (sisa.isEmpty && aktif.isNotEmpty) const Kosong(pesan: 'Semua sudah dapat.', ikon: Icons.celebration_outlined),
           for (final n in sisa)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),

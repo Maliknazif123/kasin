@@ -3,8 +3,16 @@ import 'package:kasin/core/database/app_database.dart';
 import 'package:kasin/features/beranda/domain/statistik.dart';
 import 'package:kasin/features/iuran/domain/periode.dart';
 
-AnggotaData orang(int id, {String sejak = '2000-01-03'}) =>
-    AnggotaData(id: id, nama: 'A$id', warna: 0, urutan: id, sejak: sejak, dibuatPada: DateTime(2026), bagian: 2);
+AnggotaData orang(int id, {String sejak = '2000-01-03', String? keluar}) => AnggotaData(
+  id: id,
+  nama: 'A$id',
+  warna: 0,
+  urutan: id,
+  sejak: sejak,
+  keluar: keluar,
+  dibuatPada: DateTime(2026),
+  bagian: 2,
+);
 
 var _id = 0;
 TransaksiData iuran(int anggota, String periode) => TransaksiData(
@@ -50,6 +58,32 @@ void main() {
     expect(hitungStreak(anggota, t, minggu, kini), 3);
     // Begitu minggu ini lunas, streak ikut bertambah.
     expect(hitungStreak(anggota, [...t, iuran(2, '2026-12-07')], minggu, kini), 4);
+  });
+
+  test('anggota yang keluar tidak ditagih lagi, riwayatnya tetap', () {
+    final anggota = [orang(1), orang(2, keluar: '2026-12-07')];
+    final t = [iuran(1, '2026-11-30'), iuran(2, '2026-11-30'), iuran(1, '2026-12-07')];
+    expect(belumBayar(anggota, t, '2026-11-30'), isEmpty);
+    expect(wajibBayar(anggota, '2026-12-07').map((a) => a.id), [1]);
+    expect(belumBayar(anggota, t, '2026-12-07'), isEmpty);
+    expect(aktifPada(anggota[1], '2026-11-30'), isTrue);
+    expect(aktifPada(anggota[1], '2026-12-14'), isFalse);
+    expect(hitungStreak(anggota, t, minggu, kini), 2);
+  });
+
+  test('kalender streak menandai lunas, bolong, dan yang berjalan', () {
+    final anggota = [orang(1, sejak: '2026-11-16'), orang(2, sejak: '2026-11-16')];
+    final t = [
+      iuran(1, '2026-11-16'), iuran(2, '2026-11-16'),
+      iuran(1, '2026-11-23'), // bolong
+      iuran(1, '2026-11-30'), iuran(2, '2026-11-30'),
+      iuran(1, '2026-12-07'), // berjalan
+    ];
+    final k = kalenderStreak(anggota, t, minggu, kini);
+    expect(k.map((p) => p.kunci), ['2026-11-16', '2026-11-23', '2026-11-30', '2026-12-07']);
+    expect(k.map((p) => p.status), [StatusStreak.lunas, StatusStreak.bolong, StatusStreak.lunas, StatusStreak.berjalan]);
+    expect(k[1].lunas, 1);
+    expect(streakTerpanjang(k), 1);
   });
 
   test('anggota baru tidak memutus streak lama', () {

@@ -222,6 +222,10 @@ void main() {
     }
     testWidgets('beranda $akhiran', (t) => potret(t, '2-beranda-$akhiran', gelap: gelap));
     testWidgets('anggota $akhiran', (t) => potret(t, '3-anggota-$akhiran', gelap: gelap, aksi: keMenu('Anggota')));
+    testWidgets('streak $akhiran', (t) => potret(t, '22-streak-$akhiran', gelap: gelap, aksi: (t) async {
+      await t.tap(find.textContaining('Streak '));
+      await t.pumpAndSettle();
+    }));
     testWidgets('rekap $akhiran', (t) => potret(t, '4-rekap-$akhiran', gelap: gelap, aksi: keMenu('Rekap')));
     testWidgets('lainnya $akhiran', (t) => potret(t, '5-lainnya-$akhiran', gelap: gelap, aksi: keMenu('Lainnya')));
     testWidgets(

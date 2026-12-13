@@ -77,7 +77,7 @@ Laporan buatLaporan({
       for (final a in anggota)
         BarisIuran(a, [
           for (final k in periode)
-            if (a.sejak.compareTo(k) > 0) null else bayar[k]!.containsKey(a.id),
+            if (!wajibPada(a, k)) null else bayar[k]!.containsKey(a.id),
         ]),
     ],
     transaksi: ini,

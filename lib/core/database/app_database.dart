@@ -41,7 +41,7 @@ class AppDatabase extends _$AppDatabase {
   /// 4 = anggota: nomor WhatsApp
   /// 5 = anggota: bagian (nomor arisan setengah/satu/dobel)
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -57,6 +57,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (dari < 5) {
         await m.addColumn(anggota, anggota.bagian);
+      }
+      if (dari < 6) {
+        await m.addColumn(anggota, anggota.keluar);
       }
     },
     beforeOpen: (details) async {

@@ -126,6 +126,41 @@ void main() {
     expect(salsa!.nomorWa, '6281234567890');
   });
 
+  testWidgets('anggota keluar disembunyikan dan tidak ditagih lagi', (tester) async {
+    await buka(tester);
+    await tester.tap(find.text('Anggota').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Atur anggota'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Ubah nama Salsa'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Keluar grup'));
+    await tester.pumpAndSettle();
+    await ketukLaluTunggu(tester, find.byType(FilledButton).last);
+    expect(find.text('3/5'), findsOneWidget);
+    expect(find.text('Sudah keluar (1)'), findsOneWidget);
+    ScaffoldMessenger.of(tester.element(find.text('Sudah keluar (1)'))).removeCurrentSnackBar();
+    await tester.scrollUntilVisible(find.text('Sudah keluar (1)'), 200);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sudah keluar (1)'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Aktifkan lagi'));
+    await ketukLaluTunggu(tester, find.text('Aktifkan lagi'));
+    expect(find.text('Sudah keluar (1)'), findsNothing);
+    await tester.drag(find.byType(ListView).first, const Offset(0, 3000));
+    await tester.pumpAndSettle();
+    expect(find.text('3/6'), findsOneWidget);
+  });
+
+  testWidgets('kartu streak membuka kalender streak', (tester) async {
+    await buka(tester);
+    await ketukLaluTunggu(tester, find.text('Streak 3 minggu'));
+    expect(find.text('Streak kas'), findsOneWidget);
+    expect(find.text('3 minggu beruntun'), findsOneWidget);
+    expect(find.byIcon(Icons.local_fire_department), findsWidgets);
+  });
+
   testWidgets('tombol tema mengganti ke mode gelap', (tester) async {
     await buka(tester);
     expect(Theme.of(tester.element(find.text('Kas XII IPA 2'))).brightness, Brightness.light);

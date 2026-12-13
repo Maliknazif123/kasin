@@ -14,6 +14,7 @@ import 'package:intl/intl.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/format/tanggal.dart';
 import '../../../core/providers.dart';
+import '../../beranda/domain/statistik.dart';
 import '../../iuran/domain/periode.dart';
 import '../../laporan/domain/laporan.dart';
 
@@ -156,7 +157,7 @@ class CadanganRepository {
       si.appendRow([
         TextCellValue(a.nama),
         for (final k in kunciSemua)
-          if (a.sejak.compareTo(k) > 0)
+          if (!wajibPada(a, k))
             TextCellValue('·')
           else if (bayar.contains('${a.id}|$k'))
             TextCellValue('Lunas')

@@ -50,6 +50,11 @@ class AnggotaRepository {
         AnggotaCompanion(akun: Value(akun), avatar: avatar == null ? const Value.absent() : Value(avatar)),
       );
 
+  /// Tandai anggota keluar mulai periode [kunci] (riwayatnya tetap ada).
+  /// Null = aktif lagi.
+  Future<void> ubahKeluar(int id, String? kunci) =>
+      (_db.update(_db.anggota)..where((a) => a.id.equals(id))).write(AnggotaCompanion(keluar: Value(kunci)));
+
   /// Hapus anggota. Iurannya tetap tercatat sebagai pemasukan.
   Future<void> hapus(int id) => (_db.delete(_db.anggota)..where((a) => a.id.equals(id))).go();
 

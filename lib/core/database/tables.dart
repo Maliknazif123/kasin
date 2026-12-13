@@ -35,6 +35,10 @@ class Anggota extends Table {
   /// Ikut arisan berapa nomor, dalam satuan setengah: 1 = setengah (patungan
   /// berdua), 2 = satu nomor (biasa), 4 = dobel. Iurannya ikut dikali.
   IntColumn get bagian => integer().withDefault(const Constant(2))();
+
+  /// Periode pertama anggota ini TIDAK wajib bayar lagi karena sudah keluar
+  /// dari grup (kunci periode). Null = masih aktif. Riwayatnya tetap disimpan.
+  TextColumn get keluar => text().nullable()();
 }
 
 /// Satu catatan uang masuk atau keluar dari kas.

@@ -95,7 +95,7 @@ Map<String, Object?> buatRingkasanOnline({
           // 1 lunas, 0 belum, null belum wajib (anggota baru).
           'iuran': [
             for (final k in periode)
-              if (a.sejak.compareTo(k) > 0) null else (bayar[k]!.containsKey(a.id) ? 1 : 0),
+              if (!wajibPada(a, k)) null else (bayar[k]!.containsKey(a.id) ? 1 : 0),
           ],
         },
     ],

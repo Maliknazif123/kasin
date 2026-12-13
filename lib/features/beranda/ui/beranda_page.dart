@@ -22,6 +22,7 @@ import '../../transaksi/data/transaksi_repository.dart';
 import '../../transaksi/ui/baris_transaksi.dart';
 import '../../transaksi/ui/riwayat_page.dart';
 import '../domain/statistik.dart';
+import 'streak_page.dart';
 
 class BerandaPage extends ConsumerWidget {
   const BerandaPage({super.key, required this.keAnggota, required this.keRekap});
@@ -110,6 +111,7 @@ class BerandaPage extends ConsumerWidget {
             const SizedBox(height: 16),
             KartuTebal(
               warna: warnaLime,
+              onTap: keRekap,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -119,6 +121,8 @@ class BerandaPage extends ConsumerWidget {
                         child: Text('Total kas', style: TextStyle(color: warnaHitam, fontWeight: FontWeight.w600)),
                       ),
                       ChipStatus(status, latar: latarStatus, warnaTeks: teksStatus),
+                      const SizedBox(width: 4),
+                      const Icon(Icons.chevron_right, color: warnaHitam),
                     ],
                   ),
                   const SizedBox(height: 6),
@@ -197,10 +201,17 @@ class BerandaPage extends ConsumerWidget {
                       warna: warnaHitam,
                       warnaBayangan: warnaOranye,
                       padding: const EdgeInsets.all(14),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StreakPage())),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(Icons.local_fire_department_outlined, color: warnaOranye, size: 28),
+                          const Row(
+                            children: [
+                              Icon(Icons.local_fire_department_outlined, color: warnaOranye, size: 28),
+                              Spacer(),
+                              Icon(Icons.chevron_right, color: Colors.white),
+                            ],
+                          ),
                           const SizedBox(height: 6),
                           Text(
                             'Streak $streak ${grup.periode.satuan}',
