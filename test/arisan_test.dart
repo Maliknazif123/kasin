@@ -125,4 +125,22 @@ void main() {
     expect(pengingatKocok(1, DateTime(2026, 12, 31)), PengingatKocok.besok);
     expect(pengingatKocok(null, DateTime(2026, 12, 5)), isNull);
   });
+
+  test('catatan kalau jumlah nomor berubah setelah ada anggota baru', () {
+    expect(catatanNomorBerubah(nominal: 120000, iuran: 20000, jumlahSekarang: 7), 'waktu itu 6 nomor');
+    expect(catatanNomorBerubah(nominal: 140000, iuran: 20000, jumlahSekarang: 7), isNull);
+    // Patungan setengah: tiap orang terima separuh.
+    expect(catatanNomorBerubah(nominal: 60000, iuran: 20000, jumlahSekarang: 7, patungan: true), 'waktu itu 6 nomor');
+    final pesan = pesanAnggotaBaruArisan(
+      grup: 'Arisan Kelas',
+      nama: 'Elsa',
+      putaran: 1,
+      jumlahNomor: 7,
+      nominal: 140000,
+      sudahDapat: [(nama: 'Bu Sri', nominal: 120000)],
+    );
+    expect(pesan, contains('Elsa'));
+    expect(pesan, contains('Rp140.000'));
+    expect(pesan, contains('1. Bu Sri (Rp120.000)'));
+  });
 }

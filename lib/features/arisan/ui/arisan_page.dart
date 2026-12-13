@@ -44,6 +44,13 @@ class ArisanPage extends ConsumerWidget {
     final kunci = kunciPeriode(kini, grup.periode);
     final belumSetor = belumBayar(anggota, transaksi, kunci);
     final wajibSetor = anggota.where((a) => a.sejak.compareTo(kunci) <= 0).length;
+    String? catatanMenang(UndianData u) => catatanNomorBerubah(
+      nominal: u.nominal,
+      iuran: grup.iuran,
+      jumlahSekarang: jumlah,
+      patungan: namaAnggota[u.anggotaId]?.bagian == 1,
+    );
+    final nominalBerubah = menang.any((u) => catatanMenang(u) != null);
 
     Future<void> kocokSekarang() async {
       if (belumSetor.isNotEmpty) {
@@ -106,6 +113,11 @@ class ArisanPage extends ConsumerWidget {
                       ? 'Setoran ${labelPeriode(kunci, grup.periode)}: semua lunas'
                       : 'Setoran ${labelPeriode(kunci, grup.periode)}: ${wajibSetor - belumSetor.length}/$wajibSetor lunas',
                 ),
+                if (nominalBerubah)
+                  const _BarisInfo(
+                    ikon: Icons.info_outline,
+                    teks: 'Jumlah nomor berubah (ada anggota baru). Yang sudah dapat tetap sesuai nomor waktu dikocok.',
+                  ),
                 _BarisInfo(
                   ikon: Icons.event_outlined,
                   teks: jadwal == null ? 'Atur jadwal kocok (opsional)' : 'Jadwal kocok: tiap tanggal $jadwal',
@@ -134,7 +146,11 @@ class ArisanPage extends ConsumerWidget {
               child: _BarisGiliran(
                 urutan: i + 1,
                 anggota: namaAnggota[u.anggotaId],
-                keterangan: '${tanggalPendek(u.tanggal)} · ${rupiah(u.nominal)}',
+                keterangan: [
+                  tanggalPendek(u.tanggal),
+                  rupiah(u.nominal),
+                  ?catatanMenang(u),
+                ].join(' · '),
                 selesai: true,
                 onBatal: i == menang.length - 1
                     ? () async {

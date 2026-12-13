@@ -10,6 +10,7 @@ import '../../../core/format/rupiah.dart';
 import '../../../core/format/tanggal.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../arisan/data/arisan_repository.dart';
 import '../../arisan/domain/arisan.dart';
 import '../../grup/ui/pilih_grup.dart';
 import '../../../core/widgets/avatar_anggota.dart';
@@ -63,9 +64,33 @@ class _AnggotaPageState extends ConsumerState<AnggotaPage> {
     final nama = _namaBaru.text.trim();
     if (nama.isEmpty) return;
     final sekarang = ref.read(jamProvider)();
+    final sebelum = ref.read(anggotaProvider).value ?? const <AnggotaData>[];
     await ref.read(anggotaRepositoryProvider).tambah(nama, sejak: kunciPeriode(sekarang, grup.periode));
     _namaBaru.clear();
-    _info('$nama ditambahkan');
+    if (!mounted) return;
+    // Arisan: kalau putaran ini sudah ada yang dapat, tawarkan kabar ke grup WA
+    // supaya semua (termasuk anggota baru) tahu nominal baru dan siapa yang sudah dapat.
+    final undian = ref.read(grupArisanProvider) ? (ref.read(undianProvider).value ?? const <UndianData>[]) : const <UndianData>[];
+    final putaran = putaranAktif(undian, sebelum);
+    final menang = pemenangPutaran(undian, putaran);
+    if (menang.isEmpty) {
+      _info('$nama ditambahkan');
+      return;
+    }
+    final nama0 = {for (final a in sebelum) a.id: a.nama};
+    final jumlah = jumlahNomor(sebelum) + 1;
+    final pesan = pesanAnggotaBaruArisan(
+      grup: grup.nama,
+      nama: nama,
+      putaran: putaran,
+      jumlahNomor: jumlah,
+      nominal: nominalArisan(grup.iuran, jumlah),
+      sudahDapat: [for (final u in menang) (nama: nama0[u.anggotaId] ?? '-', nominal: u.nominal)],
+    );
+    _info(
+      '$nama ditambahkan. Kabari grup soal nominal baru?',
+      aksi: SnackBarAction(label: 'Kabari WA', onPressed: () => _bukaWa(pesan)),
+    );
   }
 
   static const _kunciAvatar = '\u0000avatar';

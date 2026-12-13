@@ -89,3 +89,43 @@ String pesanPemenang({
 }
 
 String _ribuan(int n) => n.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.');
+
+/// Jumlah nomor saat pemenang itu dikocok, dihitung dari uang yang dia terima.
+/// Nomor patungan (setengah) menerima separuh, jadi dikali dua dulu.
+int nomorSaatKocok({required int nominal, required int iuran, bool patungan = false}) =>
+    iuran <= 0 ? 0 : ((patungan ? nominal * 2 : nominal) / iuran).round();
+
+/// Catatan kecil kalau jumlah nomor waktu itu beda dengan sekarang
+/// (misalnya ada anggota baru gabung di tengah putaran). Null kalau sama.
+String? catatanNomorBerubah({
+  required int nominal,
+  required int iuran,
+  required int jumlahSekarang,
+  bool patungan = false,
+}) {
+  final dulu = nomorSaatKocok(nominal: nominal, iuran: iuran, patungan: patungan);
+  if (dulu <= 0 || dulu == jumlahSekarang) return null;
+  return 'waktu itu $dulu nomor';
+}
+
+/// Pesan WhatsApp saat ada anggota baru di grup arisan.
+String pesanAnggotaBaruArisan({
+  required String grup,
+  required String nama,
+  required int putaran,
+  required int jumlahNomor,
+  required int nominal,
+  required List<({String nama, int nominal})> sudahDapat,
+}) {
+  final b = StringBuffer('Ada anggota baru di arisan $grup: $nama!\n')
+    ..write('Sekarang ada $jumlahNomor nomor, jadi pemenang berikutnya dapat Rp${_ribuan(nominal)}.');
+  if (sudahDapat.isNotEmpty) {
+    b.write('\n\nYang sudah dapat di putaran $putaran:');
+    for (final (i, p) in sudahDapat.indexed) {
+      b.write('\n${i + 1}. ${p.nama} (Rp${_ribuan(p.nominal)})');
+    }
+    b.write('\nYang sudah dapat tetap sesuai jumlah nomor waktu dikocok.');
+  }
+  b.write('\n$nama ikut kocokan berikutnya.');
+  return b.toString();
+}

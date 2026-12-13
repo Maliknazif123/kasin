@@ -111,9 +111,10 @@ Map<String, Object?> buatRingkasanOnline({
         },
     ],
     'jadwalKocok': ?jadwalKocok,
-    // Pemenang arisan terbaru, untuk banner pengumuman di HP anggota.
+    // Pemenang arisan terbaru (cukup untuk satu putaran penuh), untuk banner
+    // dan daftar "Sudah dapat" di HP anggota.
     'arisan': [
-      for (final u in ([...undian]..sort((a, b) => b.id.compareTo(a.id))).take(5))
+      for (final u in ([...undian]..sort((a, b) => b.id.compareTo(a.id))).take(60))
         {
           'anggotaId': u.anggotaId,
           'nama': namaAnggota[u.anggotaId] ?? '',

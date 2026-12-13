@@ -95,6 +95,12 @@ class RingkasanGrup {
   /// Tanggal kocok arisan tiap bulan (opsional).
   final int? jadwalKocok;
 
+  /// Jumlah nomor arisan sekarang (nomor setengah dipasangkan berdua).
+  int get jumlahNomorArisan {
+    final penuh = anggota.fold(0, (n, a) => n + (a.bagian >= 2 ? a.bagian ~/ 2 : 0));
+    return penuh + (anggota.where((a) => a.bagian == 1).length + 1) ~/ 2;
+  }
+
   String get satuan => periode == 'mingguan' ? 'minggu' : 'bulan';
 
   AnggotaRingkas? cariAnggota(int? id) {

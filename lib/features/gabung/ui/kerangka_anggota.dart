@@ -15,6 +15,7 @@ import '../../../core/widgets/chip_status.dart';
 import '../../../core/widgets/kartu_tebal.dart';
 import '../../../core/widgets/kosong.dart';
 import '../../../core/widgets/tombol_tema.dart';
+import '../../arisan/domain/arisan.dart';
 import '../../arisan/domain/jadwal.dart';
 import '../../arisan/domain/kocok_live.dart';
 import '../../arisan/ui/kocok_page.dart';
@@ -233,6 +234,75 @@ class _BannerArisan extends ConsumerWidget {
   }
 }
 
+/// Daftar yang sudah dapat arisan di putaran terakhir, supaya anggota
+/// (termasuk yang baru gabung) tahu siapa saja yang sudah dapat dan berapa.
+class _SudahDapatArisan extends StatelessWidget {
+  const _SudahDapatArisan({required this.ringkasan, required this.sayaId});
+  final RingkasanGrup ringkasan;
+  final int? sayaId;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = ringkasan;
+    if (r.pemenangArisan.isEmpty) return const SizedBox.shrink();
+    final putaran = r.pemenangArisan.map((p) => p.putaran).reduce((a, b) => a > b ? a : b);
+    final daftar = [for (final p in r.pemenangArisan) if (p.putaran == putaran) p]
+      ..sort((a, b) => a.tanggal.compareTo(b.tanggal));
+    final jumlah = r.jumlahNomorArisan;
+    String? catatan(PemenangArisan p) => catatanNomorBerubah(
+      nominal: p.nominal,
+      iuran: r.iuran,
+      jumlahSekarang: jumlah,
+      patungan: r.cariAnggota(p.anggotaId)?.bagian == 1,
+    );
+    final berubah = daftar.any((p) => catatan(p) != null);
+    final teks = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 22),
+        Row(
+          children: [
+            Expanded(child: Text('Sudah dapat arisan', style: teks.titleLarge)),
+            Text('Putaran $putaran · ${daftar.length}/$jumlah', style: TextStyle(color: context.gaya.redup)),
+          ],
+        ),
+        const SizedBox(height: 8),
+        KartuTebal(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            children: [
+              for (final (i, p) in daftar.indexed)
+                ListTile(
+                  leading: Builder(
+                    builder: (_) {
+                      final o = r.cariAnggota(p.anggotaId);
+                      return o == null
+                          ? CircleAvatar(child: Text('${i + 1}'))
+                          : AvatarAnggota(nama: o.nama, warna: Color(o.warna), avatar: o.avatar, ukuran: 40);
+                    },
+                  ),
+                  title: Text(p.anggotaId == sayaId ? '${p.nama} (kamu)' : p.nama),
+                  subtitle: Text(
+                    [tanggalPendek(p.tanggal), rupiah(p.nominal), ?catatan(p)].join(' · '),
+                  ),
+                  trailing: ChipStatus('#${i + 1}', latar: warnaHitam, warnaTeks: warnaLime),
+                ),
+            ],
+          ),
+        ),
+        if (berubah) ...[
+          const SizedBox(height: 6),
+          Text(
+            'Ada anggota baru, jadi nominal sekarang ${rupiah(r.iuran * jumlah)}. Yang sudah dapat tetap sesuai jumlah nomor waktu dikocok.',
+            style: TextStyle(color: context.gaya.redup, fontSize: 12),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
 class _Gagal extends StatelessWidget {
   const _Gagal({required this.pesan, required this.ulang});
   final String pesan;
@@ -361,6 +431,7 @@ class _BerandaAnggota extends StatelessWidget {
             ],
           ),
         ),
+        _SudahDapatArisan(ringkasan: r, sayaId: saya?.id),
         const SizedBox(height: 22),
         Row(
           children: [
